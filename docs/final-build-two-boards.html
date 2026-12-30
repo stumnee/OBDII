@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Final Build Wiring: Low Power + Battery Sense (ElectroCookie)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@500;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap">
+<style>
+:root {
+  --paper: #f2f3ef; --sheet: #fbfbf8; --ink: #1b2228; --mute: #5c6770; --rule: #d2d7d3;
+  --board: #e9dcc0; --board-edge: #c9b48a; --copper: #d2a86a; --hole: #fbfbf8;
+  --v12: #c42f28; --v12f: #d0503f; --v12p: #a3221c; --v5: #c96a08; --v33: #937000; --gnd: #1b2228;
+  --canh: #1d8549; --canl: #6a4cc4; --sig: #1d63c4; --stby: #0f8a8a; --batt: #b0328a; --nc: #9aa3aa;
+  --chip: #2a3036; --chip-ink: #e9ecee; --part: #7b8a94; --module: rgba(29, 99, 196, .10); --module-edge: #1d63c4;
+  --display: "Barlow Condensed", "Arial Narrow", sans-serif;
+  --body: "Barlow", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --paper: #11161b; --sheet: #171e25; --ink: #e3e8eb; --mute: #98a4ac; --rule: #2c363f;
+    --board: #3a3326; --board-edge: #5a4c33; --copper: #8c6a3a; --hole: #171e25;
+    --v12: #ff6b5e; --v12f: #ff8a7a; --v12p: #ff5446; --v5: #ffa04a; --v33: #e2c045; --gnd: #e3e8eb;
+    --canh: #4cce86; --canl: #a892ff; --sig: #68a4ff; --stby: #3fd0cf; --batt: #f07ad0; --nc: #6c767e;
+    --chip: #0b0e11; --chip-ink: #e3e8eb; --part: #98a4ac; --module: rgba(104, 164, 255, .10); --module-edge: #68a4ff;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.55 var(--body); }
+.wrap { max-width: 1180px; margin: 0 auto; padding: 32px 16px 72px; display: flex; flex-direction: column; gap: 28px; }
+h1 { font: 700 34px/1.1 var(--display); letter-spacing: .01em; margin: 0; text-transform: uppercase; }
+h2 { font: 600 22px/1.2 var(--display); text-transform: uppercase; letter-spacing: .03em; margin: 0 0 12px; }
+h3 { font: 600 17px/1.2 var(--display); text-transform: uppercase; letter-spacing: .04em; margin: 18px 0 8px; color: var(--mute); }
+.sub { color: var(--mute); margin: 6px 0 0; }
+.sheet { background: var(--sheet); border: 1px solid var(--rule); border-radius: 6px; padding: 20px 22px; }
+code { font-family: var(--mono); font-size: .88em; }
+svg { width: 100%; height: auto; display: block; }
+.legend { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 12px; font-size: 14px; color: var(--mute); }
+.legend span { display: inline-flex; align-items: center; gap: 7px; }
+.legend i { width: 20px; height: 5px; border-radius: 3px; display: inline-block; }
+table { border-collapse: collapse; width: 100%; font-size: 14.5px; }
+th, td { text-align: left; padding: 6px 10px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+th { font: 600 13px var(--display); text-transform: uppercase; letter-spacing: .05em; color: var(--mute); }
+td code { white-space: nowrap; }
+.dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: middle; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; }
+@media (max-width: 900px) { .grid2 { grid-template-columns: 1fr; } }
+ol { margin: 0; padding-left: 22px; } ol li { margin-bottom: 8px; }
+.warn { border-left: 4px solid var(--v12); padding: 10px 14px; background: color-mix(in srgb, var(--v12) 8%, transparent); border-radius: 0 4px 4px 0; font-size: 15px; }
+.note { border-left: 4px solid var(--v5); padding: 10px 14px; background: color-mix(in srgb, var(--v5) 8%, transparent); border-radius: 0 4px 4px 0; font-size: 15px; }
+.lbl { font: 600 10.5px var(--mono); fill: var(--mute); }
+.tag { font: 700 11px var(--mono); paint-order: stroke; stroke: var(--board); stroke-width: 3.5px; stroke-linejoin: round; }
+.tag2 { font: 700 12px var(--mono); paint-order: stroke; stroke: var(--sheet); stroke-width: 4px; stroke-linejoin: round; }
+.pinno { font: 700 9px var(--mono); fill: var(--chip-ink); }
+.dk { font: 700 9px var(--mono); paint-order: stroke; stroke: var(--board); stroke-width: 3px; stroke-linejoin: round; }
+.chg { background: color-mix(in srgb, var(--v5) 22%, transparent); padding: 0 4px; border-radius: 3px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>Final build: low power + battery sense</h1>
+  <p class="sub">Stage 3 of the scanner, on two half-size ElectroCookie solderable breadboards. The <b>power board</b> takes the car's always-on 12 V (OBD pin 16) through a fuse, reverse-polarity diode and spike clamp to a 5 V buck regulator, and divides the battery voltage down for the ADC. The <b>main board</b> is the ESP32 DevKit + MCP2562 node, rewired so the transceiver can sleep and wake the ESP32 on CAN traffic. Keeping all 12 V parts on their own board keeps them away from the ESP32's pins. Circuit: sheets 4–6 of <a href="schematics.html">schematics.html</a>. 2026-12-25.</p>
+</header>
+
+<div class="warn"><b>Needs a firmware update before it works.</b> This wiring uses the stage-3 pins: CAN RX on <b>GPIO34</b> (was 22), transceiver standby on <b>GPIO22</b> (low = active; R3 pulls it high = standby), battery sense on <b>GPIO35</b>. The current firmware still reads RX on GPIO22, so on this board it would never hear the bus. The ESP32 can't damage anything by running the old firmware, but nothing will work until <code>include/config.h</code> and the CAN driver are updated.</div>
+
+<section class="sheet">
+  <h2>How the pieces connect</h2>
+  <svg id="overview" role="img" aria-label="OBD2 plug wired to the power board and the main board"></svg>
+  <table style="margin-top:14px">
+    <tr><th>From</th><th>To</th><th>Wire</th></tr>
+    <tr><td>OBD pin 16 (+12 V, always on)</td><td>Power board <code>a2</code></td><td>22 AWG, red</td></tr>
+    <tr><td>OBD pins 4 + 5 (chassis + signal ground)</td><td>Power board GND rail <code>tn3</code>, <code>tn5</code></td><td>22 AWG, both wires</td></tr>
+    <tr><td>OBD pin 6 (CAN-H) / pin 14 (CAN-L)</td><td>Main board <code>g8</code> / <code>g7</code></td><td>twisted pair, keep short</td></tr>
+    <tr><td>Power board 5V OUT / GND OUT</td><td>Main board 5V IN (<code>bp3</code>) / GND IN (<code>bn3</code>)</td><td>Dupont or soldered, &lt; 15 cm</td></tr>
+    <tr><td>Power board BATT OUT (<code>g4</code>)</td><td>Main board BATT IN (<code>j17</code>, GPIO35)</td><td>Dupont or soldered, &lt; 15 cm</td></tr>
+  </table>
+</section>
+
+<section class="sheet">
+  <h2>Power board</h2>
+  <svg id="power" role="img" aria-label="Power board layout"></svg>
+  <div class="legend" id="legend-power"></div>
+  <div class="note" style="margin-top:14px"><b>Check U1's pin order on its silkscreen.</b> Pololu's D36V6F5 has four pins: SHDN, VIN, GND, VOUT. The drawing assumes that order left to right (g10–g13). If yours differs, keep each <i>net</i> where the drawing has it: VIN on the strip linked to protected 12 V (column 11), GND on the strip wired to the GND rail (column 12), VOUT on the strip wired to the 5V rail (column 13), SHDN on its own strip and unconnected. Or mount U1 on short wires.</div>
+  <div class="grid2" style="margin-top:6px">
+    <div><h3>Parts</h3><table><tr><th>Ref</th><th>Part</th><th>Holes</th></tr><tbody id="parts-power"></tbody></table></div>
+    <div><h3>Wires</h3><table><tr><th>Net</th><th>From → to</th><th>Note</th></tr><tbody id="wires-power"></tbody></table></div>
+  </div>
+</section>
+
+<section class="sheet">
+  <h2>Main board</h2>
+  <svg id="main" role="img" aria-label="Main board layout"></svg>
+  <div class="legend" id="legend-main"></div>
+  <p class="sub" style="font-size:14px">Changes from the bench board (<a href="perfboard.html">perfboard.html</a>): <span class="chg">RX moves to GPIO34</span>, <span class="chg">STBY goes to GPIO22 with R3 10 kΩ to 3V3</span> instead of to GND, <span class="chg">battery sense in on GPIO35</span>, <span class="chg">5 V comes from the power board</span> instead of USB, VSS goes to the GND rail, and <span class="chg">no 120 Ω resistor</span> (the car's bus is already terminated). The RX and STBY jumpers cross once under the DevKit; use insulated wire.</p>
+  <div class="grid2" style="margin-top:6px">
+    <div><h3>Parts</h3><table><tr><th>Ref</th><th>Part</th><th>Holes</th></tr><tbody id="parts-main"></tbody></table></div>
+    <div><h3>Wires</h3><table><tr><th>Net</th><th>From → to</th><th>Note</th></tr><tbody id="wires-main"></tbody></table></div>
+  </div>
+</section>
+
+<div class="grid2">
+<section class="sheet">
+  <h2>ESP32 pin map</h2>
+  <table>
+    <tr><th>Signal</th><th>Bench (stage 1)</th><th>Final (stage 3)</th><th>DevKit hole</th></tr>
+    <tr><td>CAN TX → TXD</td><td>GPIO21</td><td>GPIO21</td><td><code>a17</code></td></tr>
+    <tr><td>CAN RX ← RXD</td><td>GPIO22</td><td class="chg">GPIO34</td><td><code>i16</code></td></tr>
+    <tr><td>Transceiver STBY</td><td>tied to GND</td><td class="chg">GPIO22 + 10 kΩ to 3V3</td><td><code>a14</code></td></tr>
+    <tr><td>Battery sense</td><td>—</td><td class="chg">GPIO35 (ADC1 ch 7)</td><td><code>i17</code></td></tr>
+    <tr><td>5 V in</td><td>USB</td><td class="chg">power board → 5V pin</td><td><code>i30</code></td></tr>
+  </table>
+  <p class="sub" style="font-size:14px">GPIO34 is an RTC pin, so a falling edge on it can wake the ESP32 from deep sleep; GPIO22 isn't. GPIO35 is on ADC1, which keeps working while Wi-Fi is on (ADC2 doesn't). GPIO34 and 35 are input-only, which is all they need here.</p>
+</section>
+<section class="sheet">
+  <h2>Battery sense</h2>
+  <table>
+    <tr><th>Battery</th><th>GPIO35 sees</th><th>Meaning</th></tr>
+    <tr><td>11.8 V</td><td>1.49 V</td><td>flat-ish, don't crank-test</td></tr>
+    <tr><td>12.6 V</td><td>1.59 V</td><td>full, engine off</td></tr>
+    <tr><td>14.4 V</td><td>1.82 V</td><td>charging, engine running</td></tr>
+    <tr><td>19.4 V</td><td>2.45 V</td><td>top of the ADC's accurate range</td></tr>
+  </table>
+  <p class="sub" style="font-size:14px">Divider ratio (470 k + 68 k) / 68 k = 7.91. Read with 11 dB attenuation and use the calibrated millivolt reading (<code>analogReadMilliVolts</code>), then multiply by 7.91. Calibrate once against a multimeter. R1 taps the line <i>before</i> D1, so the reading isn't lowered by the diode drop. The divider draws about 23 µA from the battery all the time. C2 sits next to the divider because the 470 kΩ source is too weak to charge the ADC's sampling capacitor quickly on its own.</p>
+</section>
+</div>
+
+<div class="grid2">
+<section class="sheet">
+  <h2>How low power works</h2>
+  <ol>
+    <li><b>Awake:</b> the firmware drives GPIO22 low, so the MCP2562 runs normally and the scanner works as on the bench.</li>
+    <li><b>Going to sleep</b> (no client and no bus traffic for a while): firmware stops the CAN driver, enables wake on GPIO34 low (<code>ext0</code>), and enters deep sleep. GPIO22 stops driving and R3 pulls STBY high: the MCP2562 drops to a few µA, but its low-power receiver keeps watching the bus.</li>
+    <li><b>Wake-up:</b> when a module talks (door unlock, ignition on), the MCP2562 pulls RXD low on the first dominant bit. GPIO34 falls, the ESP32 boots, drives STBY low and starts the CAN driver. The first frame or two is lost; the scanner doesn't need it.</li>
+    <li><b>Battery guard:</b> the firmware can read GPIO35 before sleeping and stay asleep longer (or refuse to start Wi-Fi) if the battery is under about 12.0 V.</li>
+  </ol>
+</section>
+<section class="sheet">
+  <h2>Sleep current budget</h2>
+  <table>
+    <tr><th>Part</th><th>Asleep</th></tr>
+    <tr><td>Battery divider R1 + R2</td><td>≈ 23 µA</td></tr>
+    <tr><td>MCP2562 in standby</td><td>a few µA</td></tr>
+    <tr><td>D36V6F5 regulator, light load</td><td>small; see Pololu's quiescent current</td></tr>
+    <tr><td>ESP32 chip in deep sleep</td><td>≈ 10 µA</td></tr>
+    <tr><td><b>DevKit board extras</b> (power LED, USB-serial chip, 3.3 V regulator)</td><td><b>10 mA or more</b></td></tr>
+  </table>
+  <p class="sub" style="font-size:14px">The DevKit itself dominates: 10 mA is about 7 Ah a month, a real bite out of a car battery. Remove the DevKit's power LED, or swap in a low-power board (FireBeetle ESP32 or Lolin D32, see <code>BOM.md</code>), or unplug the scanner when you leave the car. Measure: meter in series with OBD pin 16, scanner asleep.</p>
+</section>
+</div>
+
+<section class="sheet">
+  <h2>Build and test order</h2>
+  <ol>
+    <li><b>Power board alone</b>, nothing connected to its outputs. Before power: <code>a2</code> (12 V in) to GND must not read near 0 Ω; 5V OUT to GND must not read 0 Ω.</li>
+    <li>Feed it from a bench supply set to <b>12.6 V with a 200 mA current limit</b> (or a car battery through the fuse). Check: 5V OUT = 4.9–5.1 V; BATT OUT ≈ 12.6 / 7.91 = 1.59 V; supply current a few mA.</li>
+    <li>Reverse the supply leads briefly: almost no current flows (D1 blocks), 5V OUT stays at 0 V.</li>
+    <li><b>Main board</b> on USB only, power board <b>not</b> connected. Flash the stage-3 firmware (once written). Check on the MCP2562: VDD 4.5–5.5 V, VIO ≈ 3.3 V, STBY ≈ 0 V while awake, RXD ≈ 3.3 V.</li>
+    <li>Unplug USB. Connect 5V/GND/BATT from the power board and power it from the bench supply again. The DevKit boots; the battery reading in the console matches the supply voltage within ±0.1 V after calibration.</li>
+    <li>Let it sleep: STBY rises to 3.3 V; supply current drops. Note the number.</li>
+    <li>Car: ignition on, engine off. <code>status</code> → running, <code>tx_err=0</code>; then <code>scan</code>, <code>dtc</code>. Turn the ignition off, wait for sleep, then unlock the doors: it should wake.</li>
+  </ol>
+  <div class="warn" style="margin-top:14px"><b>Never connect USB while the power board is feeding the DevKit</b>, unless you've checked your DevKit has a diode on its USB 5 V line. Otherwise the car's 5 V and the PC's 5 V fight each other. For desk work, unplug the 5V IN wire first.</div>
+</section>
+</div>
+
+<script>
+const DATA = {"main": {"id": "main", "name": "Main board", "sub": "ESP32 DevKit + MCP2562, stage-3 pins", "rails": {"tn": "GND", "tp": "5V", "bp": "5V", "bn": "GND"}, "devkit": {"a14": "STBY", "a17": "TX", "i12": "3V3", "i16": "RX", "i17": "BATT", "i25": "GND", "i30": "5V"}, "parts": [{"ref": "U2", "kind": "dip8", "value": "MCP2562", "notch": "right", "pins": [["e9", "TX", "1 TXD"], ["e8", "GND", "2 VSS"], ["e7", "5V", "3 VDD"], ["e6", "RX", "4 RXD"], ["f6", "3V3", "5 VIO"], ["f7", "CANL", "6 CANL"], ["f8", "CANH", "7 CANH"], ["f9", "STBY", "8 STBY"]]}, {"ref": "C3", "kind": "cap", "value": "100n", "pins": [["b7", "5V"], ["b8", "GND"]], "lbl": [-1.2, 0.15], "anchor": "end"}, {"ref": "C4", "kind": "cap", "value": "100n", "pins": [["h5", "GND"], ["h6", "3V3"]], "lbl": [-1.2, 0.15], "anchor": "end"}, {"ref": "R3", "kind": "res", "value": "10k", "pins": [["i6", "3V3"], ["i9", "STBY"]], "lbl": [0, 0.85]}], "wires": [["TX", ["b17", "b9"], "GPIO21 \u2192 TXD (under the DevKit)"], ["RX", ["g16", "g11", "d11", "d6"], "RXD \u2192 GPIO34 (under the DevKit, crosses the channel at column 11)"], ["STBY", ["e14", "e10", "h10", "h9"], "GPIO22 \u2192 STBY (under the DevKit, crosses the channel at column 10)"], ["3V3", ["j12", "j6"], "DevKit 3V3 \u2192 VIO, R3"], ["5V", ["a7", "tp7"], "top 5V rail \u2192 VDD"], ["GND", ["a8", "tn8"], "top GND rail \u2192 VSS"], ["5V", ["bp1", "tp1"], "bottom 5V rail \u2192 top 5V rail"], ["GND", ["bn2", "tn2"], "bottom GND rail \u2192 top GND rail"], ["5V", ["j30", "bp30"], "5V rail \u2192 DevKit 5V pin"], ["GND", ["j25", "bn25"], "DevKit GND \u2192 GND rail"], ["GND", ["j5", "bn5"], "C4 ground"]], "pads": [["bp3", "5V", "5V IN", "pin"], ["bn3", "GND", "GND IN", "pin"], ["j17", "BATT", "BATT IN", "pin"], ["g7", "CANL", "CANL", "pad"], ["g8", "CANH", "CANH", "pad"]]}, "power": {"id": "power", "name": "Power board", "sub": "OBD 12 V in \u2192 protected 5 V + battery sense. No ESP32 on this board", "rails": {"tn": "GND", "tp": "unused", "bp": "5V", "bn": "GND"}, "devkit": null, "parts": [{"ref": "F1", "kind": "fuse", "value": "MF-R050", "pins": [["b2", "12V_RAW"], ["b4", "12V_F"]], "lbl": [0, -0.75]}, {"ref": "D1", "kind": "diode", "value": "1N5819", "pins": [["c4", "12V_F"], ["c8", "12V_P"]], "lbl": [0, 0.95]}, {"ref": "C1", "kind": "ecap", "value": "100\u00b5F 35V", "pins": [["b8", "12V_P"], ["b9", "GND"]], "lbl": [1.6, -0.05], "anchor": "start"}, {"ref": "D2", "kind": "tvs", "value": "P6KE22A", "pins": [["d8", "12V_P"], ["d13", "GND"]], "lbl": [0, 0.95]}, {"ref": "R1", "kind": "res", "value": "470k 1%", "pins": [["e4", "12V_F"], ["f4", "BATT"]], "lbl": [-0.8, 0.2], "anchor": "end"}, {"ref": "R2", "kind": "res", "value": "68k 1%", "pins": [["h4", "BATT"], ["h5", "GND"]], "lbl": [1.2, 0.15], "anchor": "start"}, {"ref": "C2", "kind": "cap", "value": "100n", "pins": [["i4", "BATT"], ["i5", "GND"]], "lbl": [1.2, 0.15], "anchor": "start"}, {"ref": "U1", "kind": "module", "value": "D36V6F5", "pins": [["g10", "NC_SHDN", "SHDN"], ["g11", "12V_P", "VIN"], ["g12", "GND", "GND"], ["g13", "5V", "VOUT"]]}], "wires": [["12V_P", ["e8", "f11"], "protected 12 V \u2192 U1 VIN (across the channel)"], ["GND", ["a9", "tn9"], "C1 \u2212"], ["GND", ["a13", "tn13"], "D2 anode"], ["GND", ["j12", "bn12"], "U1 GND"], ["5V", ["j13", "bp13"], "U1 VOUT \u2192 5V rail"], ["GND", ["j5", "bn5"], "R2, C2 ground"], ["GND", ["tn1", "bn1"], "ties the two GND rails"]], "pads": [["a2", "12V_RAW", "OBD 16 +12V", "pad"], ["tn3", "GND", "OBD 4", "pad"], ["tn5", "GND", "OBD 5", "pad"], ["bp16", "5V", "5V OUT", "pin"], ["bn16", "GND", "GND OUT", "pin"], ["g4", "BATT", "BATT OUT", "pin"]]}, "dk_top": ["GND", "23", "22", "TX0", "RX0", "21", "GND", "19", "18", "5", "17", "16", "4", "0", "2", "15", "SD1", "SD0", "CLK"], "dk_bot": ["3V3", "EN", "VP", "VN", "34", "35", "32", "33", "25", "26", "27", "14", "12", "GND", "13", "SD2", "SD3", "CMD", "5V"]};
+const P = 22;
+const ROW = { tn: 0, tp: 1, a: 2.7, b: 3.7, c: 4.7, d: 5.7, e: 6.7, f: 8.3, g: 9.3, h: 10.3, i: 11.3, j: 12.3, bp: 14, bn: 15 };
+const RAILNAME = { tn: "top outer rail", tp: "top inner rail", bp: "bottom inner rail", bn: "bottom outer rail" };
+const NETCOL = { "12V_RAW": "--v12", "12V_F": "--v12f", "12V_P": "--v12p", "5V": "--v5", "3V3": "--v33", GND: "--gnd",
+  CANH: "--canh", CANL: "--canl", TX: "--sig", RX: "--sig", STBY: "--stby", BATT: "--batt", unused: "--nc" };
+const NETNAME = { "12V_RAW": "+12 V raw (OBD 16)", "12V_F": "+12 V after fuse", "12V_P": "+12 V protected", "5V": "5 V", "3V3": "3.3 V",
+  GND: "GND", CANH: "CANH", CANL: "CANL", TX: "CAN TX", RX: "CAN RX", STBY: "STBY", BATT: "battery sense" };
+const col = n => `var(${NETCOL[n] || "--nc"})`;
+const ns = "http://www.w3.org/2000/svg";
+const el = (tag, attrs, parent, text) => {
+  const e = document.createElementNS(ns, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (text != null) e.textContent = text;
+  parent.appendChild(e); return e;
+};
+const tip = (e, t) => el("title", {}, e, t);
+const split = h => { const m = h.match(/^([a-z]+)(\d+)$/); return [m[1], +m[2]]; };
+const holeName = h => { const [r, c] = split(h); return RAILNAME[r] ? `${RAILNAME[r]} col ${c}` : h; };
+const PADLBL = {   // [dx, dy, anchor] in px from the hole
+  "main:bp3": [12, 4, "start"], "main:bn3": [12, 4, "start"], "main:j17": [0, 20, "middle"],
+  "main:g7": [-11, 4, "end"], "main:g8": [10, 4, "start"],
+  "power:a2": [12, -14, "start"], "power:tn3": [0, -26, "middle"], "power:tn5": [0, -26, "middle"],
+  "power:bp16": [12, 4, "start"], "power:bn16": [12, 4, "start"], "power:g4": [-12, 4, "end"],
+};
+
+function drawBoard(svgId, b) {
+  const svg = document.getElementById(svgId);
+  const ox = 92, oy = 40;
+  const x = c => ox + (c - 1) * P;
+  const pos = h => { const [r, c] = split(h); return [x(c), oy + ROW[r] * P]; };
+  svg.setAttribute("viewBox", `0 0 ${ox * 2 + 29 * P + 40} ${oy + 15 * P + 52}`);
+  const g = el("g", {}, svg);
+  const nets = new Set();
+
+  el("rect", { x: ox - 46, y: oy - 26, width: 29 * P + 92, height: 15 * P + 48, rx: 9, fill: "var(--board)", stroke: "var(--board-edge)", "stroke-width": 2 }, g);
+  for (let c = 1; c <= 30; c++) for (const r0 of ["a", "f"])
+    el("rect", { x: x(c) - 4.5, y: oy + ROW[r0] * P - 6, width: 9, height: 4 * P + 12, rx: 4.5, fill: "var(--copper)", opacity: .45 }, g);
+  for (const r of ["tn", "tp", "bp", "bn"]) {
+    const y = oy + ROW[r] * P, n = b.rails[r];
+    el("rect", { x: x(1) - 7, y: y - 4.5, width: 29 * P + 14, height: 9, rx: 4.5, fill: "var(--copper)", opacity: n === "unused" ? .18 : .45 }, g);
+    el("text", { x: ox - 40, y: y + 4, class: "tag", fill: col(n) }, g, n === "unused" ? "—" : n);
+  }
+  el("rect", { x: x(1) - 9, y: oy + (ROW.e + .45) * P, width: 29 * P + 18, height: (ROW.f - ROW.e - .9) * P, fill: "var(--board-edge)", opacity: .35, rx: 2 }, g);
+  for (const r in ROW) for (let c = 1; c <= 30; c++) {
+    const [hx, hy] = pos(r + c);
+    tip(el("circle", { cx: hx, cy: hy, r: 3, fill: "var(--hole)", stroke: "var(--board-edge)", "stroke-width": 1 }, g), `${b.name}: ${holeName(r + c)}`);
+  }
+  for (let c = 1; c <= 30; c++) if (c === 1 || c % 5 === 0) {
+    el("text", { x: x(c), y: oy - 12, "text-anchor": "middle", class: "lbl" }, g, c);
+    el("text", { x: x(c), y: oy + 15 * P + 18, "text-anchor": "middle", class: "lbl" }, g, c);
+  }
+  for (const r of "abcdefghij") el("text", { x: ox - 18, y: oy + ROW[r] * P + 4, "text-anchor": "middle", class: "lbl" }, g, r);
+
+  if (b.devkit) for (const r of ["a", "i"]) {
+    const y = oy + ROW[r] * P;
+    el("rect", { x: x(12) - P / 2 + 1, y: y - P / 2 + 2, width: 19 * P - 2, height: P - 4, rx: 2, fill: "var(--chip)", opacity: .85 }, g);
+  }
+  const dot = (h, n) => { const [a, c] = pos(h); el("circle", { cx: a, cy: c, r: 3.8, fill: col(n) }, g); };
+
+  // wires (polylines; only the ends go into holes)
+  for (const [n, path, note] of b.wires) {
+    nets.add(n);
+    const pts = path.map(pos);
+    let d = `M${pts[0][0]},${pts[0][1]}`;
+    if (pts.length === 2 && pts[0][1] === pts[1][1]) {
+      const lift = Math.min(8, Math.abs(pts[1][0] - pts[0][0]) / 10);
+      d += ` C${pts[0][0]},${pts[0][1] - lift} ${pts[1][0]},${pts[1][1] - lift} ${pts[1][0]},${pts[1][1]}`;
+    } else for (const p of pts.slice(1)) d += ` L${p[0]},${p[1]}`;
+    const wg = el("g", {}, g);
+    el("path", { d, stroke: "var(--sheet)", "stroke-width": 6.5, fill: "none", "stroke-linecap": "round", "stroke-linejoin": "round" }, wg);
+    el("path", { d, stroke: col(n), "stroke-width": 3.5, fill: "none", "stroke-linecap": "round", "stroke-linejoin": "round" }, wg);
+    tip(wg, `${NETNAME[n] || n}: ${holeName(path[0])} → ${holeName(path[path.length - 1])} (${note})`);
+    dot(path[0], n); dot(path[path.length - 1], n);
+  }
+
+  // DevKit pins + outline
+  if (b.devkit) {
+    for (let k = 0; k < 19; k++) for (const [r, names] of [["a", DATA.dk_top], ["i", DATA.dk_bot]]) {
+      const h = r + (12 + k), used = b.devkit[h], [px, py] = pos(h);
+      if (used) { el("circle", { cx: px, cy: py, r: 4.5, fill: col(used), stroke: "var(--sheet)", "stroke-width": 1.5 }, g); nets.add(used); }
+      else el("rect", { x: px - 2.5, y: py - 2.5, width: 5, height: 5, fill: "#555c63" }, g);
+      const ty = py - 9;
+      const label = used ? (names[k].match(/^\d+$/) ? "IO" + names[k] : names[k]) : names[k];
+      el("text", { x: px + 3, y: ty, class: "dk", fill: used ? col(used) : "var(--mute)", opacity: used ? 1 : .7, transform: `rotate(-90 ${px + 3} ${ty})` }, g, label);
+    }
+    const xl = x(12) - 2.2 * P, xr = x(30) + .6 * P, yt = oy + (ROW.a - .6) * P, yb = oy + (ROW.i + .6) * P;
+    const mg = el("g", { "pointer-events": "none" }, g);
+    el("rect", { x: xl, y: yt, width: xr - xl, height: yb - yt, rx: 6, fill: "var(--module)", stroke: "var(--module-edge)", "stroke-width": 2, "stroke-dasharray": "7 4" }, mg);
+    el("text", { x: xl + 12, y: (yt + yb) / 2, class: "tag", fill: "var(--module-edge)", "text-anchor": "middle", transform: `rotate(-90 ${xl + 12} ${(yt + yb) / 2})` }, mg, "antenna");
+    el("rect", { x: xr - 4, y: (yt + yb) / 2 - 14, width: 26, height: 28, rx: 3, fill: "var(--module)", stroke: "var(--module-edge)", "stroke-width": 2 }, mg);
+    el("text", { x: x(24), y: oy + (ROW.e + .1) * P, "text-anchor": "middle", class: "tag", fill: "var(--module-edge)" }, mg, "ESP32 DevKit (38-pin) in female headers");
+  }
+
+  // parts
+  for (const p of b.parts) {
+    p.pins.forEach(pin => nets.add(pin[1]));
+    const pg = el("g", {}, g);
+    tip(pg, `${p.ref} ${p.value}: ` + p.pins.map(pin => `${pin[2] || ""} ${pin[0]} (${NETNAME[pin[1]] || pin[1]})`).join(", "));
+    if (p.kind === "dip8") {
+      const ps = p.pins.map(pin => pos(pin[0]));
+      const xs = ps.map(q => q[0]), ys = ps.map(q => q[1]);
+      const xl = Math.min(...xs), xr = Math.max(...xs), yt = Math.min(...ys), yb = Math.max(...ys);
+      el("rect", { x: xl - P * .45, y: yt - 6, width: xr - xl + P * .9, height: yb - yt + 12, rx: 3, fill: "var(--chip)" }, pg);
+      const nx = p.notch === "right" ? xr + P * .45 : xl - P * .45;
+      el("path", { d: `M${nx},${(yt + yb) / 2 - 5} a5,5 0 0 ${p.notch === "right" ? 0 : 1} 0,10`, fill: "var(--board)" }, pg);
+      el("text", { x: (xl + xr) / 2 + (p.notch === "right" ? -3 : 3), y: (yt + yb) / 2 + 3, "text-anchor": "middle", "font-family": "var(--mono)", "font-size": 7.5, "font-weight": 700, fill: "var(--chip-ink)", opacity: .75 }, pg, p.value);
+      for (const [h, n, name] of p.pins) {
+        const [px, py] = pos(h);
+        el("rect", { x: px - 3.5, y: py - 3.5, width: 7, height: 7, fill: "#b9c0c6", stroke: col(n), "stroke-width": 1.5 }, pg);
+        el("text", { x: px, y: h[0] === "e" ? py + 12 : py - 6, "text-anchor": "middle", class: "pinno" }, pg, name.split(" ")[0]);
+      }
+      continue;
+    }
+    if (p.kind === "module") {
+      const ps = p.pins.map(pin => pos(pin[0]));
+      const xl = ps[0][0], xr = ps[ps.length - 1][0], y = ps[0][1];
+      el("rect", { x: xl - 9, y: y - 9, width: xr - xl + 18, height: 18, rx: 3, fill: "#1f6b3a", stroke: "var(--part)" }, pg);
+      for (const [h, n, name] of p.pins) {
+        const [px, py] = pos(h);
+        el("rect", { x: px - 3, y: py - 3, width: 6, height: 6, fill: "#d8b24a", stroke: col(n), "stroke-width": 1.5 }, pg);
+        el("text", { x: px + 3, y: py + 14, class: "dk", fill: col(n), transform: `rotate(-90 ${px + 3} ${py + 14})`, "text-anchor": "end" }, pg, name);
+      }
+      el("text", { x: (xl + xr) / 2, y: y - 14, "text-anchor": "middle", class: "tag", fill: "var(--ink)" }, pg, `${p.ref} ${p.value} (standing)`);
+      continue;
+    }
+    // two-pin parts
+    const [[h1, n1], [h2, n2]] = p.pins;
+    const [x1, y1] = pos(h1), [x2, y2] = pos(h2);
+    const L = Math.hypot(x2 - x1, y2 - y1), ang = Math.atan2(y2 - y1, x2 - x1) * 180 / Math.PI;
+    const mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
+    const standing = L < P * 1.2;
+    el("line", { x1, y1, x2, y2, stroke: "var(--part)", "stroke-width": 2 }, pg);
+    const body = el("g", { transform: `translate(${mx},${my}) rotate(${standing ? 0 : ang})` }, pg);
+    const bl = standing ? 12 : Math.min(L - 10, { res: 26, diode: 22, tvs: 30, fuse: 20, cap: 12, ecap: 18 }[p.kind] || 20);
+    if (p.kind === "res") {
+      el("rect", { x: -bl / 2, y: -5.5, width: bl, height: 11, rx: 4.5, fill: "#d9c28f", stroke: "var(--part)" }, body);
+      for (const o of [-.3, -.1, .1, .3]) el("rect", { x: o * bl - 1.2, y: -5.5, width: 2.4, height: 11, fill: "#6b4a2b", opacity: .7 }, body);
+    } else if (p.kind === "diode" || p.kind === "tvs") {
+      el("rect", { x: -bl / 2, y: -5.5, width: bl, height: 11, rx: 2, fill: p.kind === "tvs" ? "#3b3f44" : "#1d2125", stroke: "var(--part)" }, body);
+      el("rect", { x: bl / 2 - 5, y: -5.5, width: 3, height: 11, fill: "#d9dde0" }, body);  // band = cathode (pins are [A, K] for diode, [K, A] for tvs: flipped below)
+      if (p.kind === "tvs") body.setAttribute("transform", `translate(${mx},${my}) rotate(${ang + 180})`);
+    } else if (p.kind === "fuse") {
+      el("rect", { x: -bl / 2, y: -7, width: bl, height: 14, rx: 6, fill: "#e5c23a", stroke: "var(--part)" }, body);
+    } else if (p.kind === "ecap") {
+      el("circle", { cx: 0, cy: 0, r: 10, fill: "#22406a", stroke: "var(--part)" }, body);
+      el("text", { x: 0, y: 3.5, "text-anchor": "middle", "font-size": 9, "font-weight": 700, fill: "#fff", "font-family": "var(--mono)" }, body, "+ −");
+    } else {
+      el("ellipse", { cx: 0, cy: 0, rx: 7, ry: 5, fill: "#e0a43a", stroke: "var(--part)" }, body);
+    }
+    const [lx, ly] = p.lbl || [0, -0.8];
+    el("text", { x: mx + lx * P, y: my + ly * P + 4, "text-anchor": p.anchor || "middle", class: "tag", fill: "var(--ink)" }, pg, p.ref);
+    dot(h1, n1); dot(h2, n2);
+  }
+
+  // pads and header pins
+  for (const [h, n, label, kind] of b.pads) {
+    nets.add(n);
+    const [hx, hy] = pos(h);
+    const pg = el("g", {}, g);
+    if (kind === "pin") {
+      el("rect", { x: hx - 6, y: hy - 6, width: 12, height: 12, fill: "var(--chip)", stroke: col(n), "stroke-width": 2.5 }, pg);
+      el("rect", { x: hx - 2, y: hy - 2, width: 4, height: 4, fill: "#d8b24a" }, pg);
+    } else {
+      el("circle", { cx: hx, cy: hy, r: 6.5, fill: "none", stroke: col(n), "stroke-width": 3 }, pg);
+      el("circle", { cx: hx, cy: hy, r: 2.5, fill: col(n) }, pg);
+    }
+    const [dx, dy, an] = PADLBL[`${b.id}:${h}`] || [12, 4, "start"];
+    el("text", { x: hx + dx, y: hy + dy, "text-anchor": an, class: "tag", fill: col(n) }, pg, label);
+    tip(pg, `${kind === "pin" ? "Header pin" : "Solder pad for a wire"} ${label} at ${holeName(h)}`);
+  }
+
+  // legend + tables
+  const lg = document.getElementById("legend-" + b.id);
+  for (const n of Object.keys(NETNAME)) if (nets.has(n)) lg.insertAdjacentHTML("beforeend", `<span><i style="background:${col(n)}"></i>${NETNAME[n]}</span>`);
+  lg.insertAdjacentHTML("beforeend", `<span>■ header pin · ◎ solder pad for a wire</span>`);
+  const sw = n => `<span class="dot" style="background:${col(n)}"></span>${NETNAME[n] || n}`;
+  const pt = document.getElementById("parts-" + b.id);
+  const PARTNAME = { U1: "Pololu D36V6F5, 5 V 600 mA buck", U2: "MCP2562-E/P in an 8-pin DIP socket", F1: "Bourns MF-R050 resettable fuse, 0.5 A", D1: "1N5819 Schottky (band = cathode)",
+    D2: "P6KE22A TVS (band = cathode, to +12 V)", C1: "100 µF 35 V electrolytic (long leg +)", C2: "100 nF ceramic (ADC filter)", C3: "100 nF ceramic (VDD)", C4: "100 nF ceramic (VIO)",
+    R1: "470 kΩ 1%", R2: "68 kΩ 1%", R3: "10 kΩ (STBY pull-up)" };
+  for (const p of b.parts) pt.insertAdjacentHTML("beforeend", `<tr><td>${p.ref}</td><td>${PARTNAME[p.ref] || p.value}</td><td><code>${p.pins.map(q => q[0]).join(" · ")}</code></td></tr>`);
+  if (b.devkit) pt.insertAdjacentHTML("beforeend", `<tr><td>J1, J2</td><td>1×19 female headers for the DevKit</td><td><code>a12–a30 · i12–i30</code></td></tr>`);
+  const hdr = b.pads.filter(q => q[3] === "pin");
+  if (hdr.length) pt.insertAdjacentHTML("beforeend", `<tr><td>—</td><td>Male header pins: ${hdr.map(q => q[2]).join(", ")}</td><td><code>${hdr.map(q => q[0]).join(" · ")}</code></td></tr>`);
+  const wt = document.getElementById("wires-" + b.id);
+  for (const [n, path, note] of b.wires) wt.insertAdjacentHTML("beforeend", `<tr><td>${sw(n)}</td><td><code>${holeName(path[0])} → ${holeName(path[path.length - 1])}</code></td><td>${note}</td></tr>`);
+}
+drawBoard("power", DATA.power);
+drawBoard("main", DATA.main);
+
+// overview
+{
+  const svg = document.getElementById("overview");
+  svg.setAttribute("viewBox", "0 0 1000 260");
+  const box = (x, y, w, h, title, sub) => {
+    el("rect", { x, y, width: w, height: h, rx: 8, fill: "var(--board)", stroke: "var(--board-edge)", "stroke-width": 2 }, svg);
+    el("text", { x: x + 14, y: y + 26, class: "tag2", fill: "var(--ink)", "font-size": 14 }, svg, title);
+    el("text", { x: x + 14, y: y + 44, class: "lbl" }, svg, sub);
+  };
+  box(20, 70, 170, 120, "OBD2 plug", "pigtail");
+  box(330, 20, 260, 100, "Power board", "fuse · diode · TVS · buck · divider");
+  box(330, 150, 640, 100, "Main board", "ESP32 DevKit + MCP2562 (sleep / wake)");
+  const wire = (pts, n, label, lx, ly) => {
+    const d = "M" + pts.map(p => p.join(",")).join(" L");
+    el("path", { d, stroke: "var(--sheet)", "stroke-width": 8, fill: "none", "stroke-linejoin": "round" }, svg);
+    el("path", { d, stroke: col(n), "stroke-width": 4, fill: "none", "stroke-linejoin": "round" }, svg);
+    el("text", { x: lx, y: ly, class: "tag2", fill: col(n) }, svg, label);
+  };
+  wire([[190, 95], [260, 95], [260, 55], [330, 55]], "12V_RAW", "16  +12 V", 200, 88);
+  wire([[190, 115], [275, 115], [275, 90], [330, 90]], "GND", "4 + 5  GND", 200, 132);
+  wire([[190, 160], [280, 160], [280, 190], [330, 190]], "CANH", "6  CAN-H", 200, 156);
+  wire([[190, 175], [265, 175], [265, 215], [330, 215]], "CANL", "14  CAN-L", 200, 196);
+  wire([[590, 50], [700, 50], [700, 150]], "5V", "5V", 606, 44);
+  wire([[590, 75], [730, 75], [730, 150]], "GND", "GND", 606, 70);
+  wire([[590, 100], [760, 100], [760, 150]], "BATT", "BATT", 606, 95);
+  el("text", { x: 780, y: 80, class: "lbl" }, svg, "3 short wires: 5V IN, GND IN, BATT IN (GPIO35)");
+}
+</script>
+</body>
+</html>

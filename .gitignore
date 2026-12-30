@@ -1,0 +1,7 @@
+.pio/
+host_test/build/
+
+# macOS / editors
+.DS_Store
+._*
+.vscode/

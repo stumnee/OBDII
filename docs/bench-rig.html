@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bench Test Rig Wiring: Scanner + Fake ECU (ElectroCookie)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@500;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap">
+<style>
+:root {
+  --paper: #f2f3ef; --sheet: #fbfbf8; --ink: #1b2228; --mute: #5c6770; --rule: #d2d7d3;
+  --board: #e9dcc0; --board-edge: #c9b48a; --copper: #d2a86a; --hole: #fbfbf8;
+  --v5: #c96a08; --v33: #937000; --gnd: #1b2228; --canh: #1d8549; --canl: #6a4cc4; --sig: #1d63c4; --usb: #5c6770;
+  --chip: #2a3036; --chip-ink: #e9ecee; --part: #7b8a94; --module: rgba(29, 99, 196, .10); --module-edge: #1d63c4;
+  --display: "Barlow Condensed", "Arial Narrow", sans-serif;
+  --body: "Barlow", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --paper: #11161b; --sheet: #171e25; --ink: #e3e8eb; --mute: #98a4ac; --rule: #2c363f;
+    --board: #3a3326; --board-edge: #5a4c33; --copper: #8c6a3a; --hole: #171e25;
+    --v5: #ffa04a; --v33: #e2c045; --gnd: #e3e8eb; --canh: #4cce86; --canl: #a892ff; --sig: #68a4ff; --usb: #98a4ac;
+    --chip: #0b0e11; --chip-ink: #e3e8eb; --part: #98a4ac; --module: rgba(104, 164, 255, .10); --module-edge: #68a4ff;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.55 var(--body); }
+.wrap { max-width: 1180px; margin: 0 auto; padding: 32px 16px 72px; display: flex; flex-direction: column; gap: 28px; }
+h1 { font: 700 34px/1.1 var(--display); letter-spacing: .01em; margin: 0; text-transform: uppercase; }
+h2 { font: 600 22px/1.2 var(--display); text-transform: uppercase; letter-spacing: .03em; margin: 0 0 12px; }
+.sub { color: var(--mute); margin: 6px 0 0; }
+.sheet { background: var(--sheet); border: 1px solid var(--rule); border-radius: 6px; padding: 20px 22px; }
+code, .mono { font-family: var(--mono); font-size: .88em; }
+svg { width: 100%; height: auto; display: block; }
+.legend { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-top: 14px; font-size: 14px; color: var(--mute); }
+.legend span { display: inline-flex; align-items: center; gap: 8px; }
+.legend i { width: 22px; height: 5px; border-radius: 3px; display: inline-block; }
+table { border-collapse: collapse; width: 100%; font-size: 14.5px; }
+th, td { text-align: left; padding: 6px 10px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+th { font: 600 13px var(--display); text-transform: uppercase; letter-spacing: .05em; color: var(--mute); }
+td code { white-space: nowrap; }
+.dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: middle; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; }
+@media (max-width: 900px) { .grid2 { grid-template-columns: 1fr; } }
+ol { margin: 0; padding-left: 22px; } ol li { margin-bottom: 8px; }
+.warn { border-left: 4px solid var(--v5); padding: 8px 14px; background: color-mix(in srgb, var(--v5) 8%, transparent); border-radius: 0 4px 4px 0; font-size: 15px; }
+.lbl { font: 600 10.5px var(--mono); fill: var(--mute); }
+.tag { font: 700 11px var(--mono); paint-order: stroke; stroke: var(--board); stroke-width: 3.5px; stroke-linejoin: round; }
+.tag2 { font: 700 12px var(--mono); paint-order: stroke; stroke: var(--sheet); stroke-width: 4px; stroke-linejoin: round; }
+.title { font: 700 22px var(--display); letter-spacing: .04em; text-transform: uppercase; }
+.pinno { font: 700 9px var(--mono); fill: var(--chip-ink); }
+.dk { font: 700 9px var(--mono); paint-order: stroke; stroke: var(--board); stroke-width: 3px; stroke-linejoin: round; }
+.pass { color: var(--canh); font-weight: 600; }
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>Bench test rig: scanner + fake ECU</h1>
+  <p class="sub">Two identical nodes, each on a half-size ElectroCookie solderable breadboard (double-sided, 5-hole strips, two rails per edge): a 38-pin ESP32-WROOM-32 DevKit in female headers plus an MCP2562 transceiver. One board runs the scanner firmware, the other the simulated Toyota. A 3-wire cable joins their CAN buses; each is powered and programmed over its own USB cable. Per-board build details: <a href="perfboard.html">perfboard.html</a>. 2026-12-25.</p>
+</header>
+
+<section class="sheet">
+  <h2>The whole rig</h2>
+  <svg id="rig" role="img" aria-label="Two perfboard nodes, scanner on top and fake ECU below, joined by a CANH, CANL and GND cable, each with a USB cable to a powered hub"></svg>
+  <div class="legend">
+    <span><i style="background:var(--v5)"></i>5 V</span>
+    <span><i style="background:var(--v33)"></i>3.3 V</span>
+    <span><i style="background:var(--gnd)"></i>GND</span>
+    <span><i style="background:var(--sig)"></i>TX / RX logic</span>
+    <span><i style="background:var(--canh)"></i>CANH</span>
+    <span><i style="background:var(--canl)"></i>CANL</span>
+    <span><i style="background:var(--usb)"></i>USB cable</span>
+    <span>Blue outline = DevKit; wires inside it run underneath</span>
+  </div>
+</section>
+
+<div class="warn">Both boards are built the same way, <b>including R1 (120 Ω)</b>. The two resistors are the two ends of the bus: together they read <b>60 Ω</b> across CANH–CANL with the power off. Label the boards (tape or marker) <b>SCANNER</b> and <b>FAKE ECU</b>, because the firmware is the only difference.</div>
+
+<div class="grid2">
+<section class="sheet">
+  <h2>Bus cable (3 wires)</h2>
+  <table>
+    <tr><th>Scanner board</th><th>Fake ECU board</th><th>Wire</th></tr>
+    <tr><td><span class="dot" style="background:var(--canh)"></span>CANH pin <code>j8</code></td><td>CANH pin <code>j8</code></td><td>green</td></tr>
+    <tr><td><span class="dot" style="background:var(--canl)"></span>CANL pin <code>j7</code></td><td>CANL pin <code>j7</code></td><td>purple / white</td></tr>
+    <tr><td><span class="dot" style="background:var(--gnd)"></span>CAN GND pin (GND rail, col 10)</td><td>CAN GND pin</td><td>black</td></tr>
+  </table>
+  <p class="sub" style="font-size:14px">Female–female Dupont wires are fine for the bench. Twist CANH and CANL together. Never swap CANH and CANL: the bus goes error-passive and nothing is acknowledged.</p>
+</section>
+<section class="sheet">
+  <h2>USB and firmware</h2>
+  <table>
+    <tr><th>Board</th><th>Hub port (Mint)</th><th>Flash</th></tr>
+    <tr><td><b>Scanner</b></td><td><code>usb-0:1.4.1</code></td><td><code>pio run -t upload</code></td></tr>
+    <tr><td><b>Fake ECU</b></td><td><code>usb-0:1.4.2</code></td><td><code>pio run -e fake_ecu -t upload</code></td></tr>
+  </table>
+  <p class="sub" style="font-size:14px">Both CP2102 chips report the same serial number, so <code>platformio.ini</code> tells them apart by hub socket. Keep each board in its socket, or pass <code>--upload-port</code>. Use a powered hub: VDD on the MCP2562 must stay at 4.5 V or above. Consoles: <code>pio device monitor -e scanner</code> and <code>pio device monitor -e fake_ecu</code> (115200 baud). The first open after plug-in can be garbled; press reset or reopen.</p>
+</section>
+</div>
+
+<section class="sheet">
+  <h2>Test procedure</h2>
+  <table>
+    <tr><th>#</th><th>Step</th><th>Where</th><th>Pass</th></tr>
+    <tbody id="steps"></tbody>
+  </table>
+</section>
+
+<div class="grid2">
+<section class="sheet">
+  <h2>What the scanner should find</h2>
+  <table>
+    <tr><th>Module</th><th>Address</th><th>Codes</th></tr>
+    <tr><td>Engine</td><td><code>7E0</code></td><td>P0301, P1349, P0171</td></tr>
+    <tr><td>Hybrid</td><td><code>7E2</code></td><td>none; refuses to clear</td></tr>
+    <tr><td>ABS / VSC</td><td><code>7B0</code></td><td>C1241, after a "response pending" delay</td></tr>
+    <tr><td>Airbag</td><td><code>780</code></td><td>B0100 active, U0100-87 pending</td></tr>
+    <tr><td>Body</td><td><code>750:40</code></td><td>B1123, only with <code>scanbody</code></td></tr>
+  </table>
+  <p class="sub" style="font-size:14px">Plus VIN <code>JTDKN3DU5A0123456</code> and live data that follows a 40 s drive cycle.</p>
+</section>
+<section class="sheet">
+  <h2>If it fails</h2>
+  <table>
+    <tr><th>Symptom</th><th>Look at</th></tr>
+    <tr><td><code>selftest</code> RX FLOATING, or <code>rx_pulldown=0</code></td><td>RXD (pin 4) not reaching GPIO22, or no VIO (pin 5, 3.3 V). Check the h12→h6 and c14→c6 jumpers.</td></tr>
+    <tr><td><code>selftest</code> NO ECHO</td><td>TXD (pin 1) not reaching GPIO21 (b17→b9), STBY not at GND, or VDD missing (a7, column-1 jumper, j30).</td></tr>
+    <tr><td><code>selftest</code> SWAPPED</td><td>TX and RX jumpers crossed at the chip.</td></tr>
+    <tr><td><code>selftest</code> OK on both, <code>ping</code> not acknowledged</td><td>Bus cable: CANH/CANL swapped or open, CAN GND missing. Measure 60 Ω across CANH–CANL.</td></tr>
+    <tr><td><code>status</code> BUS-OFF or rising <code>tx_err</code></td><td>Same as above, or the other board isn't running its firmware.</td></tr>
+    <tr><td>Scan finds nothing, ping works</td><td>Fake ECU board flashed with the scanner firmware (or vice versa): <code>status</code> on the fake ECU lists ecm / hv / abs / srs / body.</td></tr>
+  </table>
+</section>
+</div>
+</div>
+
+<script>
+const P = 22;
+const ROW = { tn: 0, tp: 1, a: 2.7, b: 3.7, c: 4.7, d: 5.7, e: 6.7, f: 8.3, g: 9.3, h: 10.3, i: 11.3, j: 12.3, bp: 14, bn: 15 };
+const RAIL = { tn: "unused", tp: "5V", bp: "5V", bn: "GND" };
+const RAILNAME = { tn: "top outer rail", tp: "top 5V rail", bp: "bottom 5V rail", bn: "bottom GND rail" };
+const NET = { "5V": "--v5", "3V3": "--v33", GND: "--gnd", CANH: "--canh", CANL: "--canl", TX: "--sig", RX: "--sig", unused: "--mute" };
+const DK_TOP = ["GND", "23", "22", "TX0", "RX0", "21", "GND", "19", "18", "5", "17", "16", "4", "0", "2", "15", "SD1", "SD0", "CLK"];
+const DK_BOT = ["3V3", "EN", "VP", "VN", "34", "35", "32", "33", "25", "26", "27", "14", "12", "GND", "13", "SD2", "SD3", "CMD", "5V"];
+const DK_USED = { a12: "GND", a14: "RX", a17: "TX", i12: "3V3", i25: "GND", i30: "5V" };
+const CHIP = [
+  [1, "TXD", "e9", "TX"], [2, "VSS", "e8", "GND"], [3, "VDD", "e7", "5V"], [4, "RXD", "e6", "RX"],
+  [5, "VIO", "f6", "3V3"], [6, "CANL", "f7", "CANL"], [7, "CANH", "f8", "CANH"], [8, "STBY", "f9", "GND"] ];
+const WIRES = [
+  ["TX", "b17", "b9", "GPIO21 → TXD, under the DevKit"], ["RX", "c14", "c6", "RXD → GPIO22, under the DevKit"],
+  ["GND", "d12", "d8", "DevKit GND → VSS, under the DevKit"], ["3V3", "h12", "h6", "DevKit 3V3 → VIO, under the DevKit"],
+  ["5V", "j30", "bp30", "DevKit 5V → bottom 5V rail"], ["GND", "j25", "bn25", "DevKit GND → bottom GND rail"],
+  ["5V", "bp1", "tp1", "bottom 5V rail → top 5V rail"], ["5V", "a7", "tp7", "top 5V rail → VDD"], ["GND", "j9", "bn9", "STBY low = normal mode"] ];
+const HEADERS = [["CANL", "j7", "CANL"], ["CANH", "j8", "CANH"], ["GND", "bn10", "CAN GND"]];
+
+const ns = "http://www.w3.org/2000/svg";
+const svg = document.getElementById("rig");
+const col = v => `var(${NET[v]})`;
+const el = (tag, attrs, parent, text) => {
+  const e = document.createElementNS(ns, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (text != null) e.textContent = text;
+  parent.appendChild(e); return e;
+};
+const tip = (e, t) => el("title", {}, e, t);
+const split = h => { const m = h.match(/^([a-z]+)(\d+)$/); return [m[1], +m[2]]; };
+
+// Board origin: hole (col 1, rail tn) sits at (ox, oy).
+function board(ox, oy, name, fw, sub) {
+  const x = c => ox + (c - 1) * P;
+  const pos = h => { const [r, c] = split(h); return [x(c), oy + ROW[r] * P]; };
+  const holeName = h => { const [r, c] = split(h); return RAIL[r] ? `${RAILNAME[r]} col ${c}` : h; };
+  const g = el("g", {}, svg);
+
+  el("text", { x: ox - 40, y: oy - 44, class: "title", fill: "var(--ink)" }, g, name);
+  el("text", { x: ox - 40, y: oy - 26, class: "lbl" }, g, sub);
+  el("rect", { x: ox - 42, y: oy - 18, width: 29 * P + 84, height: 15 * P + 40, rx: 9, fill: "var(--board)", stroke: "var(--board-edge)", "stroke-width": 2 }, g);
+  for (let c = 1; c <= 30; c++) for (const r0 of ["a", "f"])
+    el("rect", { x: x(c) - 4.5, y: oy + ROW[r0] * P - 6, width: 9, height: 4 * P + 12, rx: 4.5, fill: "var(--copper)", opacity: .45 }, g);
+  for (const r of ["tn", "tp", "bp", "bn"]) {
+    const y = oy + ROW[r] * P;
+    el("rect", { x: x(1) - 7, y: y - 4.5, width: 29 * P + 14, height: 9, rx: 4.5, fill: "var(--copper)", opacity: r === "tn" ? .2 : .45 }, g);
+    el("text", { x: ox - 36, y: y + 4, class: "tag", fill: col(RAIL[r]) }, g, RAIL[r] === "unused" ? "—" : RAIL[r]);
+  }
+  el("rect", { x: x(1) - 9, y: oy + (ROW.e + .45) * P, width: 29 * P + 18, height: (ROW.f - ROW.e - .9) * P, fill: "var(--board-edge)", opacity: .35, rx: 2 }, g);
+  for (const r in ROW) for (let c = 1; c <= 30; c++) {
+    const [hx, hy] = pos(r + c);
+    tip(el("circle", { cx: hx, cy: hy, r: 3, fill: "var(--hole)", stroke: "var(--board-edge)", "stroke-width": 1 }, g), `${name}: ${holeName(r + c)}`);
+  }
+  for (const r of ["a", "i"]) {
+    const y = oy + ROW[r] * P;
+    el("rect", { x: x(12) - P / 2 + 1, y: y - P / 2 + 2, width: 19 * P - 2, height: P - 4, rx: 2, fill: "var(--chip)", opacity: .85 }, g);
+  }
+  const dot = (h, v) => { const [a, b] = pos(h); el("circle", { cx: a, cy: b, r: 3.8, fill: col(v) }, g); };
+  for (const [v, a, b, note] of WIRES) {
+    const [x1, y1] = pos(a), [x2, y2] = pos(b);
+    const lift = y1 === y2 ? Math.min(8, Math.abs(x2 - x1) / 10) : 0;
+    const d = y1 === y2 ? `M${x1},${y1} C${x1},${y1 - lift} ${x2},${y2 - lift} ${x2},${y2}` : `M${x1},${y1} L${x2},${y2}`;
+    const wg = el("g", {}, g);
+    el("path", { d, stroke: "var(--sheet)", "stroke-width": 6, fill: "none", "stroke-linecap": "round" }, wg);
+    el("path", { d, stroke: col(v), "stroke-width": 3.5, fill: "none", "stroke-linecap": "round" }, wg);
+    tip(wg, `${name}: ${v} ${holeName(a)} → ${holeName(b)} (${note})`);
+    dot(a, v); dot(b, v);
+  }
+  for (let k = 0; k < 19; k++) for (const [r, names] of [["a", DK_TOP], ["i", DK_BOT]]) {
+    const h = r + (12 + k), used = DK_USED[h], [px, py] = pos(h);
+    if (used) el("circle", { cx: px, cy: py, r: 4.5, fill: col(used), stroke: "var(--sheet)", "stroke-width": 1.5 }, g);
+    else el("rect", { x: px - 2.5, y: py - 2.5, width: 5, height: 5, fill: "#555c63" }, g);
+    const ty = py - 9;
+    el("text", { x: px + 3, y: ty, class: "dk", fill: used ? col(used) : "var(--mute)", opacity: used ? 1 : .7, transform: `rotate(-90 ${px + 3} ${ty})` }, g, names[k]);
+  }
+  { // DevKit outline
+    const xl = x(12) - 2.2 * P, xr = x(30) + .6 * P, yt = oy + (ROW.a - .6) * P, yb = oy + (ROW.i + .6) * P;
+    const mg = el("g", { "pointer-events": "none" }, g);
+    el("rect", { x: xl, y: yt, width: xr - xl, height: yb - yt, rx: 6, fill: "var(--module)", stroke: "var(--module-edge)", "stroke-width": 2, "stroke-dasharray": "7 4" }, mg);
+    el("text", { x: xl + 12, y: (yt + yb) / 2, class: "tag", fill: "var(--module-edge)", "text-anchor": "middle", transform: `rotate(-90 ${xl + 12} ${(yt + yb) / 2})` }, mg, "antenna");
+    el("rect", { x: xr - 4, y: (yt + yb) / 2 - 14, width: 26, height: 28, rx: 3, fill: "var(--module)", stroke: "var(--module-edge)", "stroke-width": 2 }, mg);
+    el("text", { x: x(24), y: oy + (ROW.e + .1) * P, "text-anchor": "middle", class: "tag", fill: "var(--module-edge)" }, mg, `ESP32 DevKit · ${fw} firmware`);
+  }
+  { // MCP2562
+    const [xl] = pos("e6"), [xr] = pos("e9"), yt = pos("e6")[1], yb = pos("f6")[1];
+    const cg = el("g", {}, g);
+    el("rect", { x: xl - P * .45, y: yt - 6, width: xr - xl + P * .9, height: yb - yt + 12, rx: 3, fill: "var(--chip)" }, cg);
+    el("path", { d: `M${xr + P * .45},${(yt + yb) / 2 - 5} a5,5 0 0 0 0,10`, fill: "var(--board)" }, cg);
+    el("text", { x: (xl + xr) / 2 - 3, y: (yt + yb) / 2 + 3, "text-anchor": "middle", "font-family": "var(--mono)", "font-size": 7.5, "font-weight": 700, fill: "var(--chip-ink)", opacity: .7 }, cg, "MCP2562");
+    tip(cg, `${name}: U1 MCP2562, notch toward the DevKit, pin 1 = e9`);
+    for (const [n, pn, h, v] of CHIP) {
+      const [px, py] = pos(h);
+      el("rect", { x: px - 3.5, y: py - 3.5, width: 7, height: 7, fill: "#b9c0c6", stroke: col(v), "stroke-width": 1.5 }, cg);
+      el("text", { x: px, y: h[0] === "e" ? py + 12 : py - 6, "text-anchor": "middle", class: "pinno" }, cg, n);
+    }
+  }
+  { // R1 standing, C1, C2
+    const [x1, y] = pos("i7"), [x2] = pos("i8");
+    el("path", { d: `M${x1},${y} C${x1},${y - 12} ${x2},${y - 12} ${x2},${y}`, stroke: "var(--part)", "stroke-width": 2, fill: "none" }, g);
+    el("rect", { x: x1 - 4.5, y: y - 8, width: 9, height: 12, rx: 3.5, fill: "#d9c28f", stroke: "var(--part)" }, g);
+    el("text", { x: x2 + 9, y: y + 4, class: "tag", fill: "var(--ink)" }, g, "R1 120 Ω");
+    dot("i7", "CANL"); dot("i8", "CANH");
+    for (const [a, b, label] of [["b7", "b8", "C1"], ["g6", "g9", "C2"]]) {
+      const [p1, q1] = pos(a), [p2, q2] = pos(b);
+      el("line", { x1: p1, y1: q1, x2: p2, y2: q2, stroke: "var(--part)", "stroke-width": 2 }, g);
+      el("ellipse", { cx: (p1 + p2) / 2, cy: (q1 + q2) / 2, rx: 7, ry: 5, fill: "#e0a43a", stroke: "var(--part)" }, g);
+      el("text", { x: p1 - 9, y: q1 + 4, class: "tag", fill: "var(--ink)", "text-anchor": "end" }, g, label);
+    }
+  }
+  for (const [v, h, label] of HEADERS) {
+    const [hx, hy] = pos(h);
+    el("rect", { x: hx - 6, y: hy - 6, width: 12, height: 12, fill: "var(--chip)", stroke: col(v), "stroke-width": 2.5 }, g);
+    el("rect", { x: hx - 2, y: hy - 2, width: 4, height: 4, fill: "#d8b24a" }, g);
+  }
+  return { pos, usb: [x(30) + .6 * P + 22, oy + ((ROW.a + ROW.i) / 2) * P] };
+}
+
+// layout
+const OX = 92, OY1 = 78, GAP = 15 * P + 150;
+const W = OX + 29 * P + 300, H = OY1 + GAP + 15 * P + 110;
+svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+const s = board(OX, OY1, "Scanner", "scanner", "pio run -t upload · hub port 1.4.1");
+const f = board(OX, OY1 + GAP, "Fake ECU", "fake_ecu", "pio run -e fake_ecu -t upload · hub port 1.4.2");
+
+// bus cable: one 3-wire bundle from the scanner's bus pins (bottom-left) round the left
+// edge to the fake ECU's bus pins; each end fans out to CANL j7, CANH j8, CAN GND.
+const busY0 = OY1 + 15 * P + 30;           // just below the scanner board
+const leftX = OX - 66;                    // left of the lower board
+const lowY = OY1 + GAP + 15 * P + 34;      // just below the lower board
+const fan = (b, yHub) => {
+  const [cx] = b.pos("j8");
+  const hub = [cx, yHub];
+  for (const [v, h] of [["CANL", "j7"], ["CANH", "j8"], ["GND", "bn10"]]) {
+    const [px, py] = b.pos(h);
+    const d = `M${px},${py} L${px},${yHub + (yHub > py ? -10 : 10)} L${hub[0]},${hub[1]}`;
+    el("path", { d, stroke: "var(--sheet)", "stroke-width": 7, fill: "none", "stroke-linejoin": "round" }, svg);
+    tip(el("path", { d, stroke: col(v), "stroke-width": 4, fill: "none", "stroke-linejoin": "round", "stroke-linecap": "round" }, svg), `${v} lead`);
+    el("circle", { cx: px, cy: py, r: 4, fill: col(v) }, svg);
+  }
+  return hub;
+};
+const A = fan(s, busY0), B = fan(f, lowY);
+const bd = `M${A[0]},${A[1]} L${leftX},${A[1]} L${leftX},${B[1]} L${B[0]},${B[1]}`;
+el("path", { d: bd, stroke: "var(--sheet)", "stroke-width": 14, fill: "none", "stroke-linejoin": "round" }, svg);
+tip(el("path", { d: bd, stroke: "var(--mute)", "stroke-width": 9, fill: "none", "stroke-linejoin": "round", "stroke-linecap": "round" }, svg),
+  "Bus cable: CANH ↔ CANH (j8), CANL ↔ CANL (j7), CAN GND ↔ CAN GND");
+for (const [cx, cy] of [A, B]) el("circle", { cx, cy, r: 6, fill: "var(--mute)" }, svg);
+el("text", { x: A[0] + 16, y: A[1] + 5, class: "tag2", fill: "var(--ink)" }, svg, "bus cable: CANH–CANH, CANL–CANL, GND–GND");
+el("text", { x: A[0] + 16, y: A[1] + 22, class: "tag2", fill: "var(--mute)" }, svg, "R1 on each board = the two bus ends → 60 Ω");
+
+// USB to hub
+const hubX = OX + 29 * P + 110, hubY = OY1 + GAP / 2 + 15 * P / 2 - 70, hubH = 140;
+el("rect", { x: hubX, y: hubY, width: 170, height: hubH, rx: 8, fill: "var(--sheet)", stroke: "var(--usb)", "stroke-width": 2 }, svg);
+el("text", { x: hubX + 85, y: hubY + 28, "text-anchor": "middle", class: "tag2", fill: "var(--ink)" }, svg, "Powered");
+el("text", { x: hubX + 85, y: hubY + 44, "text-anchor": "middle", class: "tag2", fill: "var(--ink)" }, svg, "USB hub");
+el("text", { x: hubX + 85, y: hubY + 70, "text-anchor": "middle", class: "lbl" }, svg, "port 1.4.1 ← scanner");
+el("text", { x: hubX + 85, y: hubY + 86, "text-anchor": "middle", class: "lbl" }, svg, "port 1.4.2 ← fake ECU");
+el("text", { x: hubX + 85, y: hubY + 112, "text-anchor": "middle", class: "lbl" }, svg, "→ Mint PC");
+for (const [b, py] of [[s, hubY + 66], [f, hubY + 82]]) {
+  const [ux, uy] = b.usb;
+  const mx = hubX - 50;
+  el("path", { d: `M${ux},${uy} L${mx},${uy} L${mx},${py} L${hubX},${py}`, stroke: "var(--usb)", "stroke-width": 5, fill: "none", "stroke-linejoin": "round", opacity: .8 }, svg);
+}
+
+// test steps
+const steps = [
+  ["Power off. Measure CANH–CANL across either board's CANH/CANL pins", "meter", "≈ 60 Ω (120 Ω = cable open or one R1 missing; 0 Ω = short)"],
+  ["Power off. Continuity CAN GND ↔ CAN GND, and each board's GND ↔ its DevKit GND (a12)", "meter", "0 Ω"],
+  ["Plug both into the powered hub (scanner 1.4.1, fake ECU 1.4.2). Flash if needed", "Mint", "both enumerate; flash succeeds"],
+  ["Measure each MCP2562: pin 3 VDD, pin 5 VIO, pin 8 STBY, pin 4 RXD", "meter", "4.5–5.5 V · ≈3.3 V · 0 V · ≈3.3 V"],
+  ["<code>selftest</code>", "each board", "OK, with <code>rx_pullup=1 rx_pulldown=1 echo=1</code>"],
+  ["<code>listen 10</code> on fake ECU, then <code>ping</code> on scanner", "both", "ping acknowledged; listen sees CRX go low"],
+  ["<code>listen 10</code> on scanner, then <code>ping</code> on fake ECU", "both", "same, other direction"],
+  ["<code>status</code>", "each board", "running, <code>tx_err</code> and <code>rx_err</code> at or near 0"],
+  ["<code>scan</code> → <code>dtc</code>", "scanner", "modules and codes in the table below"],
+  ["<code>vin</code>, <code>live</code>", "scanner", "VIN JTDKN3DU5A0123456; live values change"],
+  ["<code>scanbody</code>", "scanner", "Body 750:40 found (≈20 s), B1123"],
+  ["<code>clear</code>, then <code>dtc</code>; then <code>reset</code> on fake ECU", "both", "codes gone except hybrid; reset brings them back"],
+  ["Web UI: join Wi-Fi <b>OBD-Scanner</b> (password <code>toyota-obd</code>), open <code>http://192.168.4.1</code>", "phone", "Scan modules / Read codes show the same results"],
+];
+const tb = document.getElementById("steps");
+steps.forEach(([a, b, c], i) => { const r = document.createElement("tr"); r.innerHTML = `<td>${i + 1}</td><td>${a}</td><td>${b}</td><td class="pass">${c}</td>`; tb.appendChild(r); });
+</script>
+</body>
+</html>

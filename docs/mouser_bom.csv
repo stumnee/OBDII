@@ -1,0 +1,14 @@
+Mfr Part Number,Manufacturer,Quantity,Reference,Description,Notes
+ESP32-DEVKITC-32E,Espressif Systems,2,U3,ESP32-WROOM-32E dev board (DevKitC),Official board; scanner + bench fake car. Clones are cheaper elsewhere
+MCP2562-E/P,Microchip Technology,2,U2,CAN transceiver DIP-8 with standby/wake and VIO,Alt if out of stock: MCP2562FD-E/P (same pinout)
+MF-R050,Bourns,2,F1,Resettable PTC fuse 0.5 A hold 60 V radial,
+1N5819G,onsemi,3,D1,Schottky diode 40 V 1 A DO-41,Alt: Vishay 1N5819-E3/73 or any 40 V 1 A Schottky DO-41
+P6KE22A,Littelfuse,2,D2,TVS diode 600 W unidirectional 18.8 V standoff DO-15,
+EEU-FR1V101,Panasonic,2,C1,Electrolytic capacitor 100 uF 35 V radial,
+MFR-25FBF52-470K,YAGEO,2,R1,Resistor 470 kohm 1% 1/4 W through-hole,Battery divider top
+MFR-25FBF52-68K,YAGEO,2,R2,Resistor 68 kohm 1% 1/4 W through-hole,Battery divider bottom
+MFR-25FBF52-10K,YAGEO,4,R3,Resistor 10 kohm 1% 1/4 W through-hole,STBY pull-up
+C320C104K5R5TA,KEMET,10,"C2,C3,C4",Ceramic capacitor 0.1 uF 50 V X7R radial,Decoupling + divider filter
+MFR-25FBF52-120R,YAGEO,2,,Resistor 120 ohm 1% 1/4 W through-hole,BENCH ONLY - never fit on the car
+1935161,Phoenix Contact,3,,Screw terminal 2-pos 5.08 mm PCB,
+PPTC191LFBN-RC,Sullins Connector Solutions,2,,Female header 1x19 2.54 mm through-hole,Socket for the ESP32 DevKitC (2x19 pins)

@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ESP32 + MCP2562 Perfboard Wiring (ElectroCookie)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@500;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap">
+<style>
+:root {
+  --paper: #f2f3ef; --sheet: #fbfbf8; --ink: #1b2228; --mute: #5c6770; --rule: #d2d7d3;
+  --board: #e9dcc0; --board-edge: #c9b48a; --copper: #d2a86a; --hole: #fbfbf8;
+  --v5: #c96a08; --v33: #937000; --gnd: #1b2228; --canh: #1d8549; --canl: #6a4cc4; --sig: #1d63c4;
+  --chip: #2a3036; --chip-ink: #e9ecee; --part: #7b8a94; --module: rgba(29, 99, 196, .10); --module-edge: #1d63c4;
+  --v12: #c4302b;
+  --display: "Barlow Condensed", "Arial Narrow", sans-serif;
+  --body: "Barlow", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --paper: #11161b; --sheet: #171e25; --ink: #e3e8eb; --mute: #98a4ac; --rule: #2c363f;
+    --board: #3a3326; --board-edge: #5a4c33; --copper: #8c6a3a; --hole: #171e25;
+    --v5: #ffa04a; --v33: #e2c045; --gnd: #e3e8eb; --canh: #4cce86; --canl: #a892ff; --sig: #68a4ff;
+    --chip: #0b0e11; --chip-ink: #e3e8eb; --part: #98a4ac; --module: rgba(104, 164, 255, .10); --module-edge: #68a4ff;
+    --v12: #ff6b5e;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.55 var(--body); }
+.wrap { max-width: 1120px; margin: 0 auto; padding: 32px 16px 72px; display: flex; flex-direction: column; gap: 28px; }
+h1 { font: 700 34px/1.1 var(--display); letter-spacing: .01em; margin: 0; text-transform: uppercase; }
+h2 { font: 600 22px/1.2 var(--display); text-transform: uppercase; letter-spacing: .03em; margin: 0 0 12px; }
+.sub { color: var(--mute); margin: 6px 0 0; }
+.sheet { background: var(--sheet); border: 1px solid var(--rule); border-radius: 6px; padding: 20px 22px; }
+code, .mono { font-family: var(--mono); font-size: .88em; }
+svg { width: 100%; height: auto; display: block; }
+.legend { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-top: 14px; font-size: 14px; color: var(--mute); }
+.legend span { display: inline-flex; align-items: center; gap: 8px; }
+.legend i { width: 22px; height: 5px; border-radius: 3px; display: inline-block; }
+table { border-collapse: collapse; width: 100%; font-size: 14.5px; }
+th, td { text-align: left; padding: 6px 10px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+th { font: 600 13px var(--display); text-transform: uppercase; letter-spacing: .05em; color: var(--mute); }
+td code { white-space: nowrap; }
+.dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: middle; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; }
+@media (max-width: 860px) { .grid2 { grid-template-columns: 1fr; } }
+ol { margin: 0; padding-left: 22px; } ol li { margin-bottom: 6px; }
+.warn { border-left: 4px solid var(--v5); padding: 8px 14px; background: color-mix(in srgb, var(--v5) 8%, transparent); border-radius: 0 4px 4px 0; font-size: 15px; }
+.lbl { font: 600 10.5px var(--mono); fill: var(--mute); }
+.tag { font: 700 11px var(--mono); paint-order: stroke; stroke: var(--board); stroke-width: 3.5px; stroke-linejoin: round; }
+.pinno { font: 700 9px var(--mono); fill: var(--chip-ink); }
+.wl { font: 600 12px var(--mono); paint-order: stroke; stroke: var(--sheet); stroke-width: 4px; stroke-linejoin: round; }
+.wt { font: 600 15px var(--display); text-transform: uppercase; letter-spacing: .04em; fill: var(--ink); }
+.dk { font: 700 9px var(--mono); paint-order: stroke; stroke: var(--board); stroke-width: 3px; stroke-linejoin: round; }
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>ESP32 DevKit + MCP2562 on ElectroCookie perfboard</h1>
+  <p class="sub">One complete CAN node: the bench scanner or the fake ECU (build two). Half-size ElectroCookie solderable breadboard, component side: columns 1–30, rows a–e and f–j joined in 5-hole column strips, two power rails along each edge. The 38-pin ESP32-WROOM-32 DevKit plugs into female headers; the MCP2562 sits in a socket beside it. Pins match the current firmware: GPIO21 → TXD, RXD → GPIO22, STBY tied to GND. 2026-12-25. Testing in a car: see <a href="#car-test" style="color:inherit">car test with an LM2596</a> at the end.</p>
+</header>
+
+<section class="sheet">
+  <h2>Board layout (component side)</h2>
+  <svg id="board" role="img" aria-label="Perfboard layout: ESP32 DevKit in female headers at columns 12 to 30, MCP2562 at columns 6 to 9"></svg>
+  <div class="legend">
+    <span><i style="background:var(--v5)"></i>5 V</span>
+    <span><i style="background:var(--v33)"></i>3.3 V</span>
+    <span><i style="background:var(--gnd)"></i>GND</span>
+    <span><i style="background:var(--sig)"></i>TX / RX logic</span>
+    <span><i style="background:var(--canh)"></i>CANH</span>
+    <span><i style="background:var(--canl)"></i>CANL</span>
+    <span>Blue outline = DevKit footprint (wires inside it run underneath)</span>
+    <span>Square pads = male header pins for the bus wires</span>
+  </div>
+</section>
+
+<div class="warn"><b>Dry-fit the DevKit before soldering anything.</b> Push it into the board: a 38-pin DevKit with rows 1.0″ (25.4 mm) apart lands in rows <b>a</b> and <b>i</b>, columns 12–30, USB over the right edge. If yours lands in b and i (0.9″), it still works: put the top header in row b instead; the strips are the same. Then check the silkscreen: <b>3V3 at i12, GND at i25, 5V at i30, GND at a12, GPIO22 at a14, GPIO21 at a17</b>. Clone boards occasionally differ; if any of those six don't match, stop and tell me.</div>
+
+<div class="grid2">
+<section class="sheet">
+  <h2>Parts (per node)</h2>
+  <table>
+    <tr><th>Ref</th><th>Part</th><th>Holes</th></tr>
+    <tbody id="parts"></tbody>
+  </table>
+</section>
+<section class="sheet">
+  <h2>MCP2562 pinout (DIP-8, notch right)</h2>
+  <table>
+    <tr><th>Pin</th><th>Name</th><th>Hole</th><th>Goes to</th></tr>
+    <tbody id="pins"></tbody>
+  </table>
+  <p class="sub" style="font-size:14px">The chip is turned with its notch toward the DevKit, so TXD and RXD face the GPIO side and their wires run straight.</p>
+</section>
+</div>
+
+<section class="sheet">
+  <h2>Wires and connections</h2>
+  <table>
+    <tr><th>Net</th><th>From</th><th>To</th><th>Note</th></tr>
+    <tbody id="wires"></tbody>
+  </table>
+</section>
+
+<div class="grid2">
+<section class="sheet">
+  <h2>Build order</h2>
+  <ol>
+    <li>Dry-fit the DevKit and check the six pins in the warning above. Mark the rails: top inner and bottom inner = 5V, bottom outer = GND. Top outer is unused.</li>
+    <li><b>Under-DevKit jumpers first</b>, flat against the board: TX b17→b9, RX c14→c6, GND d12→d8, 3V3 h12→h6. Once the female headers are in, these are hard to reach.</li>
+    <li>8-pin DIP socket at e6–e9 / f6–f9, notch toward the DevKit (right). Don't fit the chip yet.</li>
+    <li>C1 b7–b8 (VDD–VSS, close to the chip), C2 g6–g9 (VIO–GND), R1 120 Ω standing at i7–i8.</li>
+    <li>Rail jumpers: 5V j30→bottom 5V rail, GND j25→bottom GND rail, 5V bottom→top rail at column 1, top 5V rail→a7 (VDD), STBY j9→bottom GND rail.</li>
+    <li>Bus header pins: CANL j7, CANH j8, CAN GND in the bottom GND rail at column 10.</li>
+    <li>Two 1×19 female headers at a12–a30 and i12–i30. Tip: plug them onto the DevKit, set it in the board, and solder the ends first so they line up.</li>
+    <li>Do the power-off checks, then fit the MCP2562 and the DevKit and do the power-on checks.</li>
+  </ol>
+</section>
+<section class="sheet">
+  <h2>Checks</h2>
+  <table>
+    <tr><th>Power off, nothing plugged in</th><th>Expect</th></tr>
+    <tr><td>Socket pin 2, pin 8 → header a12, i25</td><td>0 Ω</td></tr>
+    <tr><td>Socket pin 3 → header i30 (5V)</td><td>0 Ω</td></tr>
+    <tr><td>Socket pin 5 → header i12 (3V3)</td><td>0 Ω</td></tr>
+    <tr><td>Socket pin 1 → a17 (GPIO21), pin 4 → a14 (GPIO22)</td><td>0 Ω</td></tr>
+    <tr><td>5V ↔ GND, 3V3 ↔ GND, 5V ↔ 3V3</td><td>open</td></tr>
+    <tr><td>Pin 1 ↔ pin 4, a14 ↔ a17</td><td>open (TX and RX not bridged)</td></tr>
+    <tr><td>Pin 8 ↔ pin 7, pin 7 ↔ pin 6 sockets</td><td>open / 120 Ω</td></tr>
+    <tr><th>Powered from USB, both fitted</th><th>Expect</th></tr>
+    <tr><td>Pin 3 (VDD)</td><td>4.5–5.5 V</td></tr>
+    <tr><td>Pin 5 (VIO)</td><td>≈ 3.3 V</td></tr>
+    <tr><td>Pin 8 (STBY)</td><td>0 V</td></tr>
+    <tr><td>Pin 4 (RXD), bus idle</td><td>≈ 3.3 V</td></tr>
+    <tr><td>CANH, CANL to GND, idle</td><td>both ≈ 2.5 V</td></tr>
+    <tr><td><code>selftest</code></td><td>OK with <code>rx_pullup=1 rx_pulldown=1</code></td></tr>
+  </table>
+</section>
+</div>
+
+<section class="sheet">
+  <h2>Connecting the two nodes</h2>
+  <p style="margin:0">Three wires between the boards: <span class="dot" style="background:var(--canh)"></span>CANH (j8) to CANH, <span class="dot" style="background:var(--canl)"></span>CANL (j7) to CANL, <span class="dot" style="background:var(--gnd)"></span>CAN GND to CAN GND. Keep R1 fitted on both boards: with both connected, CANH–CANL measures 60 Ω with the power off. Twist CANH and CANL together if the wires are long. Each node is powered and programmed through its own DevKit USB port.</p>
+  <p class="sub" style="font-size:14px">The DevKit's antenna end sits over columns 10–11 of the board. Fine for the bench; for the car build, keep metal and copper away from the antenna if Wi-Fi range matters.</p>
+</section>
+
+<section class="sheet" id="car-test">
+  <h2>Car test: scanner node on an LM2596 buck module</h2>
+  <p style="margin:0 0 14px">For a first test in a real car, run the bench scanner board from the car's OBD port through a cheap LM2596 buck module set to 5.0 V. Use this with the phone app; for the serial log, power the board from the laptop's USB instead and leave the LM2596 out. This is a supervised test setup: the LM2596 module has no fuse, no reverse-polarity protection and no surge suppression, which is what the fuse and diode here are for. The final build has proper protection.</p>
+  <div class="warn" style="margin-bottom:16px"><b>Two changes to the bench board first.</b> Remove <b>R1</b> (120 Ω at i7–i8): the car's bus is already terminated at both ends, and a third resistor weakens it. And never plug the DevKit's USB in while the LM2596 powers it: two 5 V supplies would push into each other on the 5V line.</div>
+  <svg id="carwire" role="img" aria-label="Car test wiring: OBD pin 16 through an MF-R050 polyfuse and a diode to the LM2596 input, LM2596 output 5 V to the board's 5V rail; OBD pins 6, 14 and 5 to the board's CANH, CANL and CAN GND pins"></svg>
+  <div class="legend">
+    <span><i style="background:var(--v12)"></i>+12 V (always on)</span>
+    <span><i style="background:var(--v5)"></i>5 V</span>
+    <span><i style="background:var(--gnd)"></i>GND</span>
+    <span><i style="background:var(--canh)"></i>CANH</span>
+    <span><i style="background:var(--canl)"></i>CANL</span>
+  </div>
+  <div class="grid2" style="margin-top:22px">
+    <div>
+      <h2>Car's OBD port</h2>
+      <svg id="obdface" role="img" aria-label="OBD-II port in the car, viewed from the front, wider side up: pins 1 to 8 on top, 9 to 16 below; used pins 4, 5, 6, 14 and 16 highlighted"></svg>
+      <p class="sub" style="font-size:14px">The car's socket, looking into it with the wider side up. Some cars mount it upside down. Confirm with a meter before connecting anything: pin 16 to pin 4 reads battery voltage (about 12.6 V, ignition off).</p>
+    </div>
+    <div>
+      <h2>Connections</h2>
+      <table><thead><tr><th>From</th><th>To</th><th>Note</th></tr></thead><tbody id="carconn"></tbody></table>
+    </div>
+  </div>
+  <div class="grid2" style="margin-top:22px">
+    <div>
+      <h2>Steps</h2>
+      <ol>
+        <li><b>Set the LM2596 output first.</b> Power its input from 12 V (a bench supply or the car) with nothing on the output. Turn the trim pot until OUT+ to OUT− reads <b>5.0 V</b>. Modules often ship set much higher.</li>
+        <li>Disconnect, then wire the MF-R050 polyfuse and the diode into the input lead, stripe (cathode) toward the module.</li>
+        <li>Remove R1 from the bench board. Check: CANH (j8) to CANL (j7) now reads open with the board unplugged.</li>
+        <li>Connect the output to the board's bottom 5V and GND rails, and the three CAN wires to the header pins. Twist CANH and CANL together.</li>
+        <li>Car: ignition <b>on</b>, engine off. Plug in. Check the DevKit's power LED, and that the board's 5V rail reads 4.9–5.1 V.</li>
+        <li>Phone app: <b>Find scanner</b> → <b>OBD-Scanner</b>. Read VIN, codes and vehicle data. Start the engine for live data, and only once the scanner is already running (cranking can reset it).</li>
+        <li>Unplug when finished: pin 16 is live with the car off, and the scanner draws about 100 mA.</li>
+      </ol>
+    </div>
+    <div>
+      <h2>Checks</h2>
+      <table>
+        <thead><tr><th>Measure</th><th>Expect</th></tr></thead>
+        <tbody>
+          <tr><td>OBD pin 16 ↔ pin 4 (car off)</td><td>12.2–12.8 V</td></tr>
+          <tr><td>LM2596 OUT+ ↔ OUT−, nothing connected</td><td>5.0 V (set it)</td></tr>
+          <tr><td>OBD pin 6 ↔ pin 14, car off, nothing plugged in</td><td>about 60 Ω (the car's two terminators)</td></tr>
+          <tr><td>Board j8 ↔ j7, board unplugged, R1 removed</td><td>open (MΩ)</td></tr>
+          <tr><td>Board 5V rail ↔ GND rail, running</td><td>4.9–5.1 V</td></tr>
+          <tr><td>LM2596 module after 5 minutes</td><td>warm, not hot (load is about 0.1–0.3 A)</td></tr>
+        </tbody>
+      </table>
+      <p class="sub" style="font-size:14px">If pin 6 to pin 14 doesn't read about 60 Ω, the car's diagnostic bus may not be on pins 6/14 (pre-2008 cars often use K-line on pin 7): stop there.</p>
+    </div>
+  </div>
+</section>
+</div>
+
+<script>
+const P = 26, X0 = 92, Y0 = 52;
+const ROW = { tn: 0, tp: 1, a: 2.7, b: 3.7, c: 4.7, d: 5.7, e: 6.7, f: 8.3, g: 9.3, h: 10.3, i: 11.3, j: 12.3, bp: 14, bn: 15 };
+const RAIL = { tn: "unused", tp: "5V", bp: "5V", bn: "GND" };
+const RAILNAME = { tn: "top outer rail", tp: "top 5V rail", bp: "bottom 5V rail", bn: "bottom GND rail" };
+const NET = { "5V": "--v5", "3V3": "--v33", GND: "--gnd", CANH: "--canh", CANL: "--canl", TX: "--sig", RX: "--sig", unused: "--mute" };
+const x = c => X0 + (c - 1) * P;
+const split = h => { const m = h.match(/^([a-z]+)(\d+)$/); return [m[1], +m[2]]; };
+const pos = h => { const [r, c] = split(h); return [x(c), Y0 + ROW[r] * P]; };
+const holeName = h => { const [r, c] = split(h); return RAIL[r] ? `${RAILNAME[r]} col ${c}` : h; };
+
+// 38-pin DevKitC pinout, USB to the right, antenna to the left: columns 12..30
+const DK_TOP = ["GND", "23", "22", "TX0", "RX0", "21", "GND", "19", "18", "5", "17", "16", "4", "0", "2", "15", "SD1", "SD0", "CLK"];
+const DK_BOT = ["3V3", "EN", "VP", "VN", "34", "35", "32", "33", "25", "26", "27", "14", "12", "GND", "13", "SD2", "SD3", "CMD", "5V"];
+const DK_USED = { a12: "GND", a14: "RX", a17: "TX", i12: "3V3", i25: "GND", i30: "5V" };
+
+const chip = [
+  [1, "TXD", "e9", "TX"], [2, "VSS", "e8", "GND"], [3, "VDD", "e7", "5V"], [4, "RXD", "e6", "RX"],
+  [5, "VIO", "f6", "3V3"], [6, "CANL", "f7", "CANL"], [7, "CANH", "f8", "CANH"], [8, "STBY", "f9", "GND"] ];
+const pinGoes = {
+  1: "GPIO21 (a17) via b17→b9", 2: "DevKit GND (a12) via d12→d8, C1", 3: "top 5V rail via a7, C1",
+  4: "GPIO22 (a14) via c14→c6", 5: "DevKit 3V3 (i12) via h12→h6, C2", 6: "R1, CANL pin j7",
+  7: "R1, CANH pin j8", 8: "bottom GND rail via j9, C2 (normal mode)" };
+
+const wires = [
+  ["TX", "b17", "b9", "GPIO21 → TXD, runs under the DevKit"],
+  ["RX", "c14", "c6", "RXD → GPIO22, runs under the DevKit"],
+  ["GND", "d12", "d8", "DevKit GND → VSS, runs under the DevKit"],
+  ["3V3", "h12", "h6", "DevKit 3V3 → VIO, runs under the DevKit"],
+  ["5V", "j30", "bp30", "DevKit 5V → bottom 5V rail"],
+  ["GND", "j25", "bn25", "DevKit GND → bottom GND rail"],
+  ["5V", "bp1", "tp1", "bottom 5V rail → top 5V rail, along the left edge"],
+  ["5V", "a7", "tp7", "top 5V rail → VDD"],
+  ["GND", "j9", "bn9", "STBY low = normal mode"],
+];
+const headers = [["CANL", "j7", "CANL"], ["CANH", "j8", "CANH"], ["GND", "bn10", "CAN GND"]];
+const parts = [
+  ["U1", "MCP2562-E/P in an 8-pin DIP socket", "e6–e9, f6–f9"],
+  ["DevKit", "ESP32-WROOM-32 DevKit, 38-pin", "plugs into the female headers"],
+  ["J1, J2", "1×19 female header, 2.54 mm", "a12–a30, i12–i30"],
+  ["C1", "100 nF ceramic (VDD decoupling)", "b7–b8"],
+  ["C2", "100 nF ceramic (VIO decoupling)", "g6–g9"],
+  ["R1", "120 Ω ¼ W, standing (bus termination)", "i7–i8"],
+  ["J3–J5", "Male header pins: CANL, CANH, CAN GND", "j7, j8, bottom GND rail col 10"],
+  ["—", "Insulated solid jumper wire", "9 jumpers"],
+  ["—", "ElectroCookie half-size solderable breadboard", ""],
+];
+
+const ns = "http://www.w3.org/2000/svg";
+const svg = document.getElementById("board");
+const W = X0 * 2 + 29 * P, H = Y0 + 15 * P + 56;
+svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+const el = (tag, attrs, parent = svg, text) => {
+  const e = document.createElementNS(ns, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (text != null) e.textContent = text;
+  parent.appendChild(e); return e;
+};
+const col = v => `var(${NET[v]})`;
+const tip = (e, t) => el("title", {}, e, t);
+
+// board, strips, rails
+el("rect", { x: X0 - 46, y: Y0 - 30, width: 29 * P + 92, height: 15 * P + 56, rx: 10, fill: "var(--board)", stroke: "var(--board-edge)", "stroke-width": 2 });
+for (let c = 1; c <= 30; c++) for (const r0 of ["a", "f"])
+  el("rect", { x: x(c) - 5, y: Y0 + ROW[r0] * P - 7, width: 10, height: 4 * P + 14, rx: 5, fill: "var(--copper)", opacity: .45 });
+for (const r of ["tn", "tp", "bp", "bn"]) {
+  const y = Y0 + ROW[r] * P;
+  el("rect", { x: x(1) - 8, y: y - 5, width: 29 * P + 16, height: 10, rx: 5, fill: "var(--copper)", opacity: r === "tn" ? .2 : .45 });
+  el("text", { x: X0 - 40, y: y + 4, class: "tag", fill: col(RAIL[r]) }, svg, RAIL[r] === "unused" ? "—" : RAIL[r] + (RAIL[r] === "GND" ? " −" : " +"));
+}
+el("rect", { x: x(1) - 10, y: Y0 + (ROW.e + .45) * P, width: 29 * P + 20, height: (ROW.f - ROW.e - .9) * P, fill: "var(--board-edge)", opacity: .35, rx: 2 });
+for (const r in ROW) for (let c = 1; c <= 30; c++) {
+  const [hx, hy] = pos(r + c);
+  tip(el("circle", { cx: hx, cy: hy, r: 3.4, fill: "var(--hole)", stroke: "var(--board-edge)", "stroke-width": 1 }), holeName(r + c));
+}
+for (let c = 1; c <= 30; c++) if (c === 1 || c % 5 === 0 || c === 12) {
+  el("text", { x: x(c), y: Y0 - 14, "text-anchor": "middle", class: "lbl" }, svg, c);
+  el("text", { x: x(c), y: Y0 + 15 * P + 22, "text-anchor": "middle", class: "lbl" }, svg, c);
+}
+for (const r of "abcdefghij") {
+  el("text", { x: X0 - 18, y: Y0 + ROW[r] * P + 4, "text-anchor": "middle", class: "lbl" }, svg, r);
+}
+
+// female headers for the DevKit
+for (const r of ["a", "i"]) {
+  const y = Y0 + ROW[r] * P;
+  const g = el("g", {});
+  el("rect", { x: x(12) - P / 2 + 1, y: y - P / 2 + 2, width: 19 * P - 2, height: P - 4, rx: 2, fill: "var(--chip)", opacity: .85 }, g);
+  for (let c = 12; c <= 30; c++) el("rect", { x: x(c) - 3, y: y - 3, width: 6, height: 6, fill: "#555c63" }, g);
+  tip(g, `Female header 1×19, ${r}12–${r}30`);
+}
+
+// wires
+const dot = (h, v) => { const [a, b] = pos(h); el("circle", { cx: a, cy: b, r: 4.2, fill: col(v) }); };
+for (const [v, a, b, note] of wires) {
+  const [x1, y1] = pos(a), [x2, y2] = pos(b);
+  const lift = y1 === y2 ? Math.min(9, Math.abs(x2 - x1) / 10) : 0;
+  const d = y1 === y2 ? `M${x1},${y1} C${x1},${y1 - lift} ${x2},${y2 - lift} ${x2},${y2}` : `M${x1},${y1} L${x2},${y2}`;
+  const g = el("g", {});
+  el("path", { d, stroke: "var(--sheet)", "stroke-width": 7, fill: "none", "stroke-linecap": "round" }, g);
+  el("path", { d, stroke: col(v), "stroke-width": 4, fill: "none", "stroke-linecap": "round" }, g);
+  tip(g, `${v}: ${holeName(a)} → ${holeName(b)} (${note})`);
+  dot(a, v); dot(b, v);
+}
+
+// DevKit pins: used ones get their net colour
+for (let k = 0; k < 19; k++) for (const [r, names] of [["a", DK_TOP], ["i", DK_BOT]]) {
+  const c = 12 + k, h = r + c, used = DK_USED[h];
+  const [px, py] = pos(h);
+  const name = names[k];
+  if (used) el("circle", { cx: px, cy: py, r: 5, fill: col(used), stroke: "var(--sheet)", "stroke-width": 1.5 });
+  const ty = r === "a" ? py - 9 : py - 9;
+  const t = el("text", { x: px + 3, y: ty, class: "dk", fill: used ? col(used) : "var(--mute)", transform: `rotate(-90 ${px + 3} ${ty})`, opacity: used ? 1 : .75 }, svg, name);
+  if (r === "a") { t.setAttribute("y", py - 10); t.setAttribute("transform", `rotate(-90 ${px + 3} ${py - 10})`); }
+  else { t.setAttribute("y", py - 10); t.setAttribute("transform", `rotate(-90 ${px + 3} ${py - 10})`); }
+}
+
+// DevKit outline (drawn over everything, see-through)
+{
+  const xl = x(12) - 2.2 * P, xr = x(30) + .6 * P, yt = Y0 + (ROW.a - .6) * P, yb = Y0 + (ROW.i + .6) * P;
+  const g = el("g", { "pointer-events": "none" });
+  el("rect", { x: xl, y: yt, width: xr - xl, height: yb - yt, rx: 6, fill: "var(--module)", stroke: "var(--module-edge)", "stroke-width": 2, "stroke-dasharray": "7 4" }, g);
+  el("rect", { x: xl + 3, y: yt + 3, width: x(12) - .7 * P - xl - 3, height: yb - yt - 6, rx: 4, fill: "none", stroke: "var(--module-edge)", "stroke-width": 1, opacity: .6, "stroke-dasharray": "2 3" }, g);
+  el("text", { x: xl + 14, y: (yt + yb) / 2, class: "tag", fill: "var(--module-edge)", transform: `rotate(-90 ${xl + 14} ${(yt + yb) / 2})`, "text-anchor": "middle" }, g, "antenna");
+  el("rect", { x: xr - 4, y: (yt + yb) / 2 - 16, width: 30, height: 32, rx: 3, fill: "var(--module)", stroke: "var(--module-edge)", "stroke-width": 2 }, g);
+  el("text", { x: xr + 26, y: (yt + yb) / 2 + 4, class: "tag", fill: "var(--module-edge)" }, g, "USB");
+  el("text", { x: x(24), y: Y0 + (ROW.e + .1) * P, "text-anchor": "middle", class: "tag", fill: "var(--module-edge)" }, g, "ESP32 DevKit (38-pin), component side up");
+}
+
+// MCP2562, notch to the right
+{
+  const [xl] = pos("e6"), [xr] = pos("e9"), yt = pos("e6")[1], yb = pos("f6")[1];
+  const g = el("g", {});
+  el("rect", { x: xl - P * .45, y: yt - 7, width: xr - xl + P * .9, height: yb - yt + 14, rx: 3, fill: "var(--chip)" }, g);
+  el("path", { d: `M${xr + P * .45},${(yt + yb) / 2 - 6} a6,6 0 0 0 0,12`, fill: "var(--board)" }, g);
+  el("text", { x: (xl + xr) / 2 - 3, y: (yt + yb) / 2 + 3, "text-anchor": "middle", "font-family": "var(--mono)", "font-size": 8.5, "font-weight": 700, fill: "var(--chip-ink)", opacity: .7 }, g, "MCP2562");
+  tip(g, "U1 MCP2562, notch toward the DevKit. Pin 1 (TXD) = e9, top right.");
+  for (const [n, name, h, v] of chip) {
+    const [px, py] = pos(h);
+    const pg = el("g", {});
+    el("rect", { x: px - 4, y: py - 4, width: 8, height: 8, fill: "#b9c0c6", stroke: col(v), "stroke-width": 1.5 }, pg);
+    tip(pg, `U1 pin ${n} ${name} (${h})`);
+    el("text", { x: px, y: h[0] === "e" ? py + 14 : py - 7, "text-anchor": "middle", class: "pinno" }, svg, n);
+  }
+}
+
+// R1, standing at i7–i8
+{
+  const [x1, y] = pos("i7"), [x2] = pos("i8");
+  const g = el("g", {});
+  el("path", { d: `M${x1},${y} C${x1},${y - 14} ${x2},${y - 14} ${x2},${y}`, stroke: "var(--part)", "stroke-width": 2, fill: "none" }, g);
+  el("rect", { x: x1 - 5, y: y - 9, width: 10, height: 14, rx: 4, fill: "#d9c28f", stroke: "var(--part)" }, g);
+  el("text", { x: x2 + 10, y: y + 4, class: "tag", fill: "var(--ink)" }, g, "R1 120 Ω");
+  tip(g, "R1 120 Ω, standing: i7 (CANL) – i8 (CANH)");
+  dot("i7", "CANL"); dot("i8", "CANH");
+}
+// caps
+const cap = (a, b, label, lx, ly) => {
+  const [x1, y1] = pos(a), [x2, y2] = pos(b);
+  const g = el("g", {});
+  el("line", { x1, y1, x2, y2, stroke: "var(--part)", "stroke-width": 2 }, g);
+  el("ellipse", { cx: (x1 + x2) / 2, cy: (y1 + y2) / 2, rx: 8, ry: 6, fill: "#e0a43a", stroke: "var(--part)" }, g);
+  el("text", { x: lx, y: ly, class: "tag", fill: "var(--ink)", "text-anchor": "end" }, g, label);
+  tip(g, label + ": " + holeName(a) + " – " + holeName(b));
+};
+cap("b7", "b8", "C1 100n", pos("b6")[0] - 6, pos("b7")[1] + 4);
+cap("g6", "g9", "C2 100n", pos("g5")[0] - 2, pos("g6")[1] + 4);
+
+// bus header pins
+for (const [v, h, label] of headers) {
+  const [hx, hy] = pos(h);
+  const g = el("g", {});
+  el("rect", { x: hx - 7, y: hy - 7, width: 14, height: 14, fill: "var(--chip)", stroke: col(v), "stroke-width": 2.5 }, g);
+  el("rect", { x: hx - 2.5, y: hy - 2.5, width: 5, height: 5, fill: "#d8b24a" }, g);
+  if (h === "bn10") el("text", { x: hx + 12, y: hy + 4, class: "tag", fill: col(v) }, g, label);
+  else el("text", { x: hx + (v === "CANL" ? -4 : 4), y: hy + 22, "text-anchor": v === "CANL" ? "end" : "start", class: "tag", fill: col(v) }, g, label);
+  tip(g, `Header pin ${label} at ${holeName(h)}`);
+}
+
+// tables
+const tr = (tb, cells) => { const r = document.createElement("tr"); r.innerHTML = cells.map(c => `<td>${c}</td>`).join(""); tb.appendChild(r); };
+const sw = (v, text = v) => `<span class="dot" style="background:${col(v)}"></span>${text}`;
+for (const p of parts) tr(document.getElementById("parts"), [p[0], p[1], `<code>${p[2]}</code>`]);
+for (const [n, name, h, v] of chip) tr(document.getElementById("pins"), [n, sw(v, name), `<code>${h}</code>`, pinGoes[n]]);
+for (const [v, a, b, note] of wires) tr(document.getElementById("wires"), [sw(v), `<code>${holeName(a)}</code>`, `<code>${holeName(b)}</code>`, note]);
+tr(document.getElementById("wires"), [sw("5V") + " / " + sw("GND"), "<code>b7</code>", "<code>b8</code>", "C1 100 nF, VDD to VSS"]);
+tr(document.getElementById("wires"), [sw("3V3") + " / " + sw("GND"), "<code>g6</code>", "<code>g9</code>", "C2 100 nF, VIO to GND (STBY strip)"]);
+tr(document.getElementById("wires"), [sw("CANL") + " / " + sw("CANH"), "<code>i7</code>", "<code>i8</code>", "R1 120 Ω across the bus"]);
+</script>
+<script>
+// Car test wiring: OBD plug (left) -> fuse -> diode -> LM2596 -> bench board (right).
+(() => {
+  const ns = "http://www.w3.org/2000/svg";
+  const mk = (parent, tag, a, text) => {
+    const e = document.createElementNS(ns, tag);
+    for (const k in a) e.setAttribute(k, a[k]);
+    if (text !== undefined) e.textContent = text;
+    parent.appendChild(e);
+    return e;
+  };
+  const C = { "12V": "var(--v12)", "5V": "var(--v5)", GND: "var(--gnd)", CANH: "var(--canh)", CANL: "var(--canl)" };
+
+  const svg = document.getElementById("carwire");
+  svg.setAttribute("viewBox", "0 0 1000 400");
+  const Y = { v12: 90, gnd: 140, canh: 250, canl: 300, cgnd: 350 };
+  const plugX = 150, modL = 540, modR = 720, boardX = 820;
+
+  // wires first, so parts draw over them
+  const line = (pts, net, w = 4) => mk(svg, "polyline", { points: pts.map(p => p.join(",")).join(" "), fill: "none", stroke: C[net], "stroke-width": w, "stroke-linecap": "round", "stroke-linejoin": "round" });
+  line([[plugX, Y.v12], [modL, Y.v12]], "12V");
+  line([[plugX, Y.gnd], [modL, Y.gnd]], "GND");
+  line([[modR, Y.v12], [boardX, Y.v12]], "5V");
+  line([[modR, Y.gnd], [boardX, Y.gnd]], "GND");
+  line([[plugX, Y.canh], [boardX, Y.canh]], "CANH");
+  line([[plugX, Y.canl], [boardX, Y.canl]], "CANL");
+  line([[plugX, Y.cgnd], [boardX, Y.cgnd]], "GND", 3);
+
+  // OBD plug terminal strip
+  mk(svg, "rect", { x: 30, y: 50, width: plugX - 30, height: 330, rx: 8, fill: "var(--chip)" });
+  mk(svg, "text", { x: 90, y: 40, class: "wt", "text-anchor": "middle" }, "OBD plug");
+  const pins = [[16, "+12 V", Y.v12, "12V"], [4, "chassis GND", Y.gnd, "GND"], [6, "CAN-H", Y.canh, "CANH"], [14, "CAN-L", Y.canl, "CANL"], [5, "signal GND", Y.cgnd, "GND"]];
+  for (const [n, name, y, net] of pins) {
+    mk(svg, "circle", { cx: plugX - 18, cy: y, r: 9, fill: "#d8b24a", stroke: C[net], "stroke-width": 3 });
+    mk(svg, "text", { x: 42, y: y - 3, class: "pinno", style: "font-size:13px" }, "pin " + n);
+    mk(svg, "text", { x: 42, y: y + 12, class: "pinno", style: "font-size:10px;font-weight:600;opacity:.8" }, name);
+  }
+
+  // fuse
+  const fx = 250;
+  mk(svg, "rect", { x: fx, y: Y.v12 - 13, width: 64, height: 26, rx: 5, fill: "var(--sheet)", stroke: "var(--ink)", "stroke-width": 2 });
+  mk(svg, "line", { x1: fx + 8, y1: Y.v12, x2: fx + 56, y2: Y.v12, stroke: "var(--ink)", "stroke-width": 2 });
+  mk(svg, "text", { x: fx + 32, y: Y.v12 - 22, class: "wl", "text-anchor": "middle", fill: "var(--ink)" }, "F1 MF-R050");
+
+  // diode, anode left, stripe (cathode) toward the module
+  const dx = 400;
+  mk(svg, "polygon", { points: `${dx},${Y.v12 - 14} ${dx},${Y.v12 + 14} ${dx + 26},${Y.v12}`, fill: "var(--ink)" });
+  mk(svg, "line", { x1: dx + 28, y1: Y.v12 - 15, x2: dx + 28, y2: Y.v12 + 15, stroke: "var(--ink)", "stroke-width": 4 });
+  mk(svg, "text", { x: dx + 14, y: Y.v12 - 22, class: "wl", "text-anchor": "middle", fill: "var(--ink)" }, "D1 1N5819");
+  mk(svg, "text", { x: dx + 14, y: Y.v12 + 32, class: "wl", "text-anchor": "middle", fill: "var(--mute)" }, "stripe →");
+
+  // LM2596 module
+  mk(svg, "rect", { x: modL, y: 50, width: modR - modL, height: 136, rx: 6, fill: "var(--module)", stroke: "var(--module-edge)", "stroke-width": 2 });
+  mk(svg, "text", { x: (modL + modR) / 2, y: 40, class: "wt", "text-anchor": "middle" }, "LM2596 module");
+  mk(svg, "circle", { cx: (modL + modR) / 2, cy: 108, r: 12, fill: "#3b6fd4", stroke: "var(--module-edge)" });
+  mk(svg, "line", { x1: (modL + modR) / 2 - 6, y1: 108, x2: (modL + modR) / 2 + 6, y2: 108, stroke: "#fff", "stroke-width": 2.5 });
+  mk(svg, "text", { x: (modL + modR) / 2, y: 172, class: "wl", "text-anchor": "middle", fill: "var(--module-edge)" }, "trim pot: set 5.0 V first");
+  for (const [lx, y, t, net, anchor] of [[modL + 8, Y.v12, "IN+", "12V", "start"], [modL + 8, Y.gnd, "IN−", "GND", "start"], [modR - 8, Y.v12, "OUT+", "5V", "end"], [modR - 8, Y.gnd, "OUT−", "GND", "end"]]) {
+    mk(svg, "circle", { cx: anchor === "start" ? modL : modR, cy: y, r: 6, fill: "#d8b24a", stroke: C[net], "stroke-width": 2.5 });
+    mk(svg, "text", { x: lx + (anchor === "start" ? 6 : -6), y: y + 4, class: "wl", "text-anchor": anchor, fill: C[net] }, t);
+  }
+
+  // bench board
+  mk(svg, "rect", { x: boardX, y: 50, width: 160, height: 330, rx: 8, fill: "var(--board)", stroke: "var(--board-edge)", "stroke-width": 2 });
+  mk(svg, "text", { x: boardX + 80, y: 40, class: "wt", "text-anchor": "middle" }, "Scanner board");
+  const pads = [[Y.v12, "5V rail", "bottom rail", "5V"], [Y.gnd, "GND rail", "bottom rail", "GND"], [Y.canh, "CANH", "pin j8", "CANH"], [Y.canl, "CANL", "pin j7", "CANL"], [Y.cgnd, "CAN GND", "pin bn10", "GND"]];
+  for (const [y, t, sub, net] of pads) {
+    mk(svg, "rect", { x: boardX - 7, y: y - 7, width: 14, height: 14, fill: "var(--chip)", stroke: C[net], "stroke-width": 2.5 });
+    mk(svg, "text", { x: boardX + 16, y: y - 2, class: "tag", fill: C[net] }, t);
+    mk(svg, "text", { x: boardX + 16, y: y + 12, class: "lbl" }, sub);
+  }
+  mk(svg, "text", { x: boardX + 80, y: 205, class: "lbl", "text-anchor": "middle", fill: "var(--v12)", style: "fill:var(--v12)" }, "R1 120 Ω removed");
+
+  // wire labels
+  const wl = (x, y, t, net, anchor = "middle") => mk(svg, "text", { x, y, class: "wl", "text-anchor": anchor, fill: C[net] }, t);
+  wl(205, Y.v12 - 10, "+12 V", "12V");
+  wl(480, Y.v12 - 10, "+12 V", "12V");
+  wl(770, Y.v12 - 10, "5.0 V", "5V");
+  wl(770, Y.gnd - 10, "GND", "GND");
+  wl(345, Y.gnd - 10, "GND", "GND");
+  wl(480, Y.canh - 10, "CANH", "CANH");
+  wl(480, Y.canl - 10, "CANL", "CANL");
+  wl(480, Y.cgnd - 10, "CAN GND", "GND");
+  mk(svg, "text", { x: 480, y: Y.cgnd + 26, class: "lbl", "text-anchor": "middle" }, "twist CANH and CANL together; keep the leads short");
+
+  // OBD port face: pins 1-8 on top, 9-16 below, wider side up
+  const face = document.getElementById("obdface");
+  face.setAttribute("viewBox", "0 -14 420 204");
+  mk(face, "path", { d: "M30,30 L390,30 L362,150 L58,150 Z", fill: "var(--chip)", stroke: "var(--ink)", "stroke-width": 2, "stroke-linejoin": "round" });
+  const used = { 4: ["GND", "GND"], 5: ["GND", "sig GND"], 6: ["CANH", "CAN-H"], 14: ["CANL", "CAN-L"], 16: ["12V", "+12 V"] };
+  for (let n = 1; n <= 16; n++) {
+    const top = n <= 8, i = top ? n - 1 : n - 9;
+    const cx = (top ? 66 : 84) + i * (top ? 41 : 36.5), cy = top ? 68 : 114;
+    const u = used[n];
+    mk(face, "rect", { x: cx - 9, y: cy - 12, width: 18, height: 24, rx: 3, fill: u ? "#d8b24a" : "var(--sheet)", stroke: u ? C[u[0]] : "var(--mute)", "stroke-width": u ? 3 : 1, opacity: u ? 1 : .55 });
+    mk(face, "text", { x: cx, y: cy + 4, class: "pinno", "text-anchor": "middle", style: u ? "fill:#1b2228" : "" }, n);
+    // pins 4-6 sit side by side: stagger their labels so they don't run together
+    if (u) mk(face, "text", { x: cx, y: top ? (n === 5 ? 2 : 22) : 172, class: "wl", "text-anchor": "middle", fill: C[u[0]] }, u[1]);
+  }
+
+  // connection table
+  const rows = [
+    ["12V", "OBD pin 16 (+12 V)", "F1 MF-R050 polyfuse → D1 1N5819 anode", "0.5 A hold, trips at about 1 A, resets once cooled; D1 stripe toward the module"],
+    ["12V", "D1 cathode (stripe)", "LM2596 IN+", "blocks reverse polarity"],
+    ["GND", "OBD pin 4 (chassis GND)", "LM2596 IN−", ""],
+    ["5V", "LM2596 OUT+ (5.0 V)", "bottom 5V rail", "feeds the DevKit 5V pin and the MCP2562 VDD"],
+    ["GND", "LM2596 OUT−", "bottom GND rail", ""],
+    ["CANH", "OBD pin 6 (CAN-H)", "CANH pin j8", "twisted with CAN-L"],
+    ["CANL", "OBD pin 14 (CAN-L)", "CANL pin j7", ""],
+    ["GND", "OBD pin 5 (signal GND)", "CAN GND pin (bottom GND rail col 10)", "reference for the transceiver"],
+  ];
+  const tb = document.getElementById("carconn");
+  for (const [net, a, b, note] of rows) {
+    const r = document.createElement("tr");
+    r.innerHTML = `<td><span class="dot" style="background:${C[net]}"></span>${a}</td><td>${b}</td><td>${note}</td>`;
+    tb.appendChild(r);
+  }
+})();
+</script>
+</body>
+</html>

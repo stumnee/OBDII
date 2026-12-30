@@ -1,0 +1,947 @@
+<title>OBD2 Scanner Schematics</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@500;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap">
+<style>
+/* Layout: a drawing set. Title block with sheet index, wire legend, then numbered sheets in build order; each sheet = header strip, grid-paper drawing, notes. */
+:root {
+  --paper: #f2f3ef;
+  --sheet: #fbfbf8;
+  --ink: #1b2228;
+  --mute: #5c6770;
+  --rule: #d2d7d3;
+  --grid: rgba(27, 34, 40, .055);
+  --mark: #f3d34a;
+  --mark-ink: #1b2228;
+  --v12: #c42f28;
+  --v5: #c96a08;
+  --v33: #937000;
+  --canh: #1d8549;
+  --canl: #6a4cc4;
+  --sig: #1d63c4;
+  --display: "Barlow Condensed", "Arial Narrow", "Helvetica Neue", sans-serif;
+  --body: "Barlow", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --paper: #11161b;
+    --sheet: #171e25;
+    --ink: #e3e8eb;
+    --mute: #98a4ac;
+    --rule: #2c363f;
+    --grid: rgba(227, 232, 235, .05);
+    --mark: #8a7414;
+    --mark-ink: #fff8d6;
+    --v12: #ff6b5e;
+    --v5: #ffa04a;
+    --v33: #e2c045;
+    --canh: #4cce86;
+    --canl: #a892ff;
+    --sig: #68a4ff;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --paper: #11161b;
+  --sheet: #171e25;
+  --ink: #e3e8eb;
+  --mute: #98a4ac;
+  --rule: #2c363f;
+  --grid: rgba(227, 232, 235, .05);
+  --mark: #8a7414;
+  --mark-ink: #fff8d6;
+  --v12: #ff6b5e;
+  --v5: #ffa04a;
+  --v33: #e2c045;
+  --canh: #4cce86;
+  --canl: #a892ff;
+  --sig: #68a4ff;
+}
+
+* { box-sizing: border-box; }
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font: 16px/1.55 var(--body);
+}
+.wrap {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding-block: 32px 72px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: flex;
+  flex-direction: column;
+  gap: 40px;
+}
+a { color: inherit; text-decoration-color: var(--rule); text-underline-offset: 3px; }
+a:hover { text-decoration-color: currentColor; }
+a:focus-visible { outline: 2px solid var(--sig); outline-offset: 2px; border-radius: 2px; }
+code, .mono { font-family: var(--mono); font-size: .88em; }
+
+/* Title block */
+.titleblock {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  border: 1.5px solid var(--ink);
+  background: var(--sheet);
+}
+.tb-main {
+  padding: 22px 24px 20px;
+  border-right: 1.5px solid var(--ink);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.eyebrow {
+  margin: 0;
+  font: 600 12px var(--mono);
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--mute);
+}
+h1 {
+  margin: 0;
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: clamp(2.2rem, 5.5vw, 3.4rem);
+  line-height: .95;
+  letter-spacing: .01em;
+  text-transform: uppercase;
+  text-wrap: balance;
+}
+.lede { margin: 0; max-width: 62ch; color: var(--mute); }
+.index {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 2px;
+}
+.index li { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+.index .n { font: 600 13px var(--mono); color: var(--mute); min-width: 1.5em; font-variant-numeric: tabular-nums; }
+.index .st { font: 12px var(--mono); color: var(--mute); }
+.tb-grid {
+  margin: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-content: stretch;
+}
+.tb-grid > div {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--rule);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.tb-grid > div:nth-child(odd) { border-right: 1px solid var(--rule); }
+.tb-grid > div:nth-last-child(-n+2) { border-bottom: 0; }
+.tb-grid dt {
+  font: 600 11px var(--mono);
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--mute);
+}
+.tb-grid dd { margin: 0; font: 500 15px var(--mono); font-variant-numeric: tabular-nums; }
+
+/* Legend */
+.legend {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.legend h2 { font-size: 1.15rem; }
+.legend ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 26px;
+  font-size: 15px;
+}
+.legend li { display: flex; align-items: center; gap: 8px; }
+.sw { display: inline-block; width: 26px; height: 0; border-top: 3px solid var(--ink); flex: none; }
+.s12 { border-color: var(--v12); }
+.s5 { border-color: var(--v5); }
+.s33 { border-color: var(--v33); }
+.sh { border-color: var(--canh); }
+.sl { border-color: var(--canl); }
+.ss { border-color: var(--sig); }
+.su { border-top-style: dashed; border-color: var(--mute); }
+.dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--ink); flex: none; margin: 0 8px; }
+.revicon { flex: none; }
+.revicon polygon { fill: var(--mark); stroke: var(--ink); stroke-width: 1; }
+.revicon text { fill: var(--mark-ink); font: 700 9px var(--mono); text-anchor: middle; }
+
+/* Sheets */
+.sheet { display: flex; flex-direction: column; gap: 16px; scroll-margin-top: 16px; }
+.sheet-head {
+  display: flex;
+  align-items: baseline;
+  gap: 6px 14px;
+  flex-wrap: wrap;
+  border-top: 1.5px solid var(--ink);
+  padding-top: 12px;
+}
+.sheet-no { font: 600 13px var(--mono); color: var(--mute); font-variant-numeric: tabular-nums; }
+h2 {
+  margin: 0;
+  font-family: var(--display);
+  font-weight: 600;
+  font-size: 1.7rem;
+  line-height: 1.1;
+  letter-spacing: .01em;
+  text-wrap: balance;
+}
+.chip {
+  margin-left: auto;
+  font: 600 12px var(--mono);
+  padding: 3px 10px;
+  border: 1px solid var(--rule);
+  border-radius: 99px;
+  color: var(--mute);
+  white-space: nowrap;
+}
+.chip.fw { color: var(--canh); border-color: currentColor; }
+.chip.todo { color: var(--v5); border-color: currentColor; }
+
+figure { margin: 0; display: flex; flex-direction: column; gap: 10px; }
+.scroll {
+  overflow-x: auto;
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  background-color: var(--sheet);
+  background-image:
+    linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+figcaption { color: var(--mute); max-width: 72ch; font-size: 15px; }
+
+.notes {
+  margin: 0;
+  padding-left: 1.2em;
+  display: grid;
+  gap: 6px;
+  max-width: 78ch;
+}
+.notes li::marker { color: var(--mute); }
+.caution {
+  font: 700 11px var(--mono);
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--v12);
+  margin-right: 4px;
+}
+.todo-label {
+  font: 700 11px var(--mono);
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--v5);
+  margin-right: 4px;
+}
+mark {
+  background: var(--mark);
+  color: var(--mark-ink);
+  padding: 0 4px;
+  border-radius: 3px;
+}
+
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+@media (max-width: 820px) {
+  .split { grid-template-columns: 1fr; }
+}
+
+/* Drawings */
+.dwg {
+  display: block;
+  width: 100%;
+  min-width: 760px;
+  height: auto;
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--ink);
+}
+.dwg.face-dwg { min-width: 440px; }
+.dwg text { fill: var(--ink); }
+.dwg .t-mute { fill: var(--mute); }
+.dwg .t-ref { font-weight: 700; }
+.dwg .t-title { font-family: var(--display); font-size: 15px; font-weight: 600; letter-spacing: .03em; }
+.dwg .small { font-size: 10px; }
+.dwg .mid { text-anchor: middle; }
+.dwg .end { text-anchor: end; }
+.dwg .box { fill: var(--sheet); stroke: var(--ink); stroke-width: 1.5; }
+.dwg .sym { fill: none; stroke: var(--ink); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.dwg .solid { fill: var(--ink); }
+.dwg .w { fill: none; stroke-width: 2.25; stroke-linecap: round; stroke-linejoin: round; }
+.dwg .w12 { stroke: var(--v12); }
+.dwg .w5 { stroke: var(--v5); }
+.dwg .w33 { stroke: var(--v33); }
+.dwg .wh { stroke: var(--canh); }
+.dwg .wl { stroke: var(--canl); }
+.dwg .ws { stroke: var(--sig); }
+.dwg .wg { stroke: var(--ink); }
+.dwg .wu { stroke: var(--mute); stroke-dasharray: 6 5; }
+.dwg .f12 { fill: var(--v12); }
+.dwg .f5 { fill: var(--v5); }
+.dwg .f33 { fill: var(--v33); }
+.dwg .fh { fill: var(--canh); }
+.dwg .fl { fill: var(--canl); }
+.dwg .fs { fill: var(--sig); }
+.dwg .fg { fill: var(--ink); }
+.dwg .rev { fill: var(--mark); stroke: var(--ink); stroke-width: 1; }
+.dwg .rev-t { fill: var(--mark-ink); font-size: 9px; font-weight: 700; text-anchor: middle; }
+.dwg .face { fill: var(--sheet); stroke: var(--ink); stroke-width: 2; stroke-linejoin: round; }
+.dwg .pin { fill: var(--sheet); stroke: var(--mute); stroke-width: 1.4; }
+.dwg .pin-k { stroke-dasharray: 3 3; }
+.dwg .pin-g { fill: var(--ink); stroke: var(--ink); }
+.dwg .pin-h { fill: var(--canh); stroke: var(--canh); }
+.dwg .pin-l { fill: var(--canl); stroke: var(--canl); }
+.dwg .pin-12 { fill: var(--v12); stroke: var(--v12); }
+.dwg .pn { text-anchor: middle; font-weight: 600; fill: var(--mute); }
+.dwg .pn-on { fill: var(--sheet); }
+.dwg .lbl { font-size: 11px; text-anchor: middle; }
+
+/* Tables */
+.tbl { overflow-x: auto; }
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+th {
+  text-align: left;
+  font: 600 11px var(--mono);
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--mute);
+  border-bottom: 1.5px solid var(--ink);
+  padding: 8px 12px 8px 0;
+  white-space: nowrap;
+}
+td {
+  border-bottom: 1px solid var(--rule);
+  padding: 9px 12px 9px 0;
+  vertical-align: top;
+}
+td.mono, td .mono { font-family: var(--mono); font-size: 14px; white-space: nowrap; }
+.pinlist td:first-child { font: 600 14px var(--mono); width: 3.5em; }
+.pinlist .sw { margin-right: 8px; vertical-align: middle; }
+.muted { color: var(--mute); }
+
+.cols {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+  gap: 28px 40px;
+  align-items: start;
+}
+.block { display: flex; flex-direction: column; gap: 10px; }
+h3 {
+  margin: 0;
+  font-family: var(--display);
+  font-weight: 600;
+  font-size: 1.25rem;
+  letter-spacing: .01em;
+}
+ol.steps { margin: 0; padding-left: 1.4em; display: grid; gap: 8px; }
+ol.steps li::marker { font: 600 14px var(--mono); color: var(--mute); }
+
+footer {
+  border-top: 1.5px solid var(--ink);
+  padding-top: 14px;
+  color: var(--mute);
+  font-size: 14px;
+  max-width: 80ch;
+}
+
+@media (max-width: 720px) {
+  .titleblock { grid-template-columns: 1fr; }
+  .tb-main { border-right: 0; border-bottom: 1.5px solid var(--ink); }
+  .chip { margin-left: 0; }
+}
+</style>
+
+<div class="wrap">
+
+<header class="titleblock">
+  <div class="tb-main">
+    <p class="eyebrow">Drawing set · ESP32 OBD2 scanner</p>
+    <h1>OBD2 Scanner Schematics</h1>
+    <p class="lede">Wiring and schematics for the ESP32 + CAN transceiver scanner, in the order you build it: bench test, first car test, then the protected low-power build that stays plugged in.</p>
+    <ol class="index">
+      <li><span class="n">1</span><a href="#s1">OBD2 connector pinout</a><span class="st">all stages</span></li>
+      <li><span class="n">2</span><a href="#s2">Bench test rig</a><span class="st">stage 1</span></li>
+      <li><span class="n">3</span><a href="#s3">First car test</a><span class="st">stage 2</span></li>
+      <li><span class="n">4</span><a href="#s4">Power, protection and battery sense</a><span class="st">stage 3</span></li>
+      <li><span class="n">5</span><a href="#s5">CAN transceiver, low-power</a><span class="st">stage 3</span></li>
+      <li><span class="n">6</span><a href="#s6">Pin map, parts and checks</a><span class="st">all stages</span></li>
+    </ol>
+  </div>
+  <dl class="tb-grid">
+    <div><dt>Rev</dt><dd>B</dd></div>
+    <div><dt>Date</dt><dd>2026-12-25</dd></div>
+    <div><dt>Bus</dt><dd>CAN 500 kbit/s</dd></div>
+    <div><dt>IDs</dt><dd>11-bit, 0x700–0x7FF</dd></div>
+    <div><dt>Firmware pins</dt><dd>TX 21 · RX 22</dd></div>
+    <div><dt>MCU</dt><dd>ESP32-WROOM-32</dd></div>
+  </dl>
+</header>
+
+<section class="legend" aria-labelledby="legend-h">
+  <h2 id="legend-h">Legend</h2>
+  <ul>
+    <li><span class="sw s12"></span>+12 V battery</li>
+    <li><span class="sw s5"></span>+5 V</li>
+    <li><span class="sw s33"></span>3.3 V</li>
+    <li><span class="sw sh"></span>CAN-H</li>
+    <li><span class="sw sl"></span>CAN-L</li>
+    <li><span class="sw ss"></span>Logic signal (arrow shows direction)</li>
+    <li><span class="sw"></span>Ground</li>
+    <li><span class="sw su"></span>USB cable</li>
+    <li><span class="dot"></span>Junction (wires joined)</li>
+    <li><svg class="revicon" width="20" height="18" viewBox="0 0 20 18" aria-hidden="true"><polygon points="10,1 19,16 1,16"/><text x="10" y="14.5">3</text></svg>Changed in stage 3</li>
+  </ul>
+</section>
+
+<!-- ============ SHEET 1 ============ -->
+<section class="sheet" id="s1">
+  <header class="sheet-head">
+    <span class="sheet-no">Sheet 1 / 6</span>
+    <h2>OBD2 connector pinout</h2>
+    <span class="chip">All stages</span>
+  </header>
+  <div class="split">
+    <figure>
+      <div class="scroll">
+        <svg class="dwg face-dwg" viewBox="0 0 580 240" role="img" aria-label="OBD2 socket seen from the front. Top row pins 1 to 8 left to right, bottom row pins 9 to 16. The scanner uses pin 4 and 5 for ground, pin 6 for CAN-H, pin 14 for CAN-L and pin 16 for battery plus.">
+          <path class="face" d="M60,40H520L480,200H100Z"/>
+          <!-- top row -->
+          <circle class="pin" cx="115" cy="95" r="14"/><text class="pn" x="115" y="99">1</text>
+          <circle class="pin" cx="165" cy="95" r="14"/><text class="pn" x="165" y="99">2</text>
+          <circle class="pin" cx="215" cy="95" r="14"/><text class="pn" x="215" y="99">3</text>
+          <circle class="pin pin-g" cx="265" cy="95" r="14"/><text class="pn pn-on" x="265" y="99">4</text>
+          <circle class="pin pin-g" cx="315" cy="95" r="14"/><text class="pn pn-on" x="315" y="99">5</text>
+          <circle class="pin pin-h" cx="365" cy="95" r="14"/><text class="pn pn-on" x="365" y="99">6</text>
+          <circle class="pin pin-k" cx="415" cy="95" r="14"/><text class="pn" x="415" y="99">7</text>
+          <circle class="pin" cx="465" cy="95" r="14"/><text class="pn" x="465" y="99">8</text>
+          <!-- bottom row -->
+          <circle class="pin" cx="115" cy="150" r="14"/><text class="pn" x="115" y="154">9</text>
+          <circle class="pin" cx="165" cy="150" r="14"/><text class="pn" x="165" y="154">10</text>
+          <circle class="pin" cx="215" cy="150" r="14"/><text class="pn" x="215" y="154">11</text>
+          <circle class="pin" cx="265" cy="150" r="14"/><text class="pn" x="265" y="154">12</text>
+          <circle class="pin" cx="315" cy="150" r="14"/><text class="pn" x="315" y="154">13</text>
+          <circle class="pin pin-l" cx="365" cy="150" r="14"/><text class="pn pn-on" x="365" y="154">14</text>
+          <circle class="pin" cx="415" cy="150" r="14"/><text class="pn" x="415" y="154">15</text>
+          <circle class="pin pin-12" cx="465" cy="150" r="14"/><text class="pn pn-on" x="465" y="154">16</text>
+          <!-- labels -->
+          <text class="lbl" x="265" y="71">CGND</text>
+          <text class="lbl" x="315" y="71">SGND</text>
+          <text class="lbl fh" x="365" y="71">CAN-H</text>
+          <text class="lbl t-mute" x="415" y="71">K-line</text>
+          <text class="lbl fl" x="365" y="186">CAN-L</text>
+          <text class="lbl f12" x="465" y="186">+12V</text>
+          <text class="t-mute mid" x="290" y="228">looking into the car's socket</text>
+        </svg>
+      </div>
+      <figcaption>The DLC3 socket is under the dashboard on the driver's side. This is the view looking into it. The solder side of a male plug looks the same; its mating face is the mirror image.</figcaption>
+    </figure>
+    <div class="block">
+      <div class="tbl">
+        <table class="pinlist">
+          <thead><tr><th>Pin</th><th>Signal</th><th>Used for</th></tr></thead>
+          <tbody>
+            <tr><td>16</td><td><span class="sw s12"></span>Battery +12 V, always on</td><td>Power, stage 3</td></tr>
+            <tr><td>4</td><td><span class="sw"></span>Chassis ground</td><td>Ground</td></tr>
+            <tr><td>5</td><td><span class="sw"></span>Signal ground</td><td>Ground</td></tr>
+            <tr><td>6</td><td><span class="sw sh"></span>CAN-H (ISO 15765-4)</td><td>CAN bus</td></tr>
+            <tr><td>14</td><td><span class="sw sl"></span>CAN-L</td><td>CAN bus</td></tr>
+            <tr><td>7</td><td class="muted">K-line (ISO 9141 / KWP2000)</td><td class="muted">Not used; pre-2005 Toyotas</td></tr>
+            <tr><td>2, 10</td><td class="muted">SAE J1850</td><td class="muted">Not used; not on Toyota</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <ul class="notes">
+        <li>Pigtail wire colours aren't standard between sellers. Check each wire against the pin number with a multimeter in continuity mode before you solder.</li>
+        <li>Connect both grounds (4 and 5). Some cars only tie one of them to the CAN transceivers.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ============ SHEET 2 ============ -->
+<section class="sheet" id="s2">
+  <header class="sheet-head">
+    <span class="sheet-no">Sheet 2 / 6</span>
+    <h2>Bench test rig</h2>
+    <span class="chip">Stage 1 · on your desk</span>
+  </header>
+  <figure>
+    <div class="scroll">
+      <svg class="dwg" viewBox="0 0 1000 380" role="img" aria-label="Bench rig with MCP2562 transceivers: on each side the ESP32 5V pin feeds MCP2562 VDD (pin 3), 3V3 feeds VIO (pin 5), GPIO21 drives TXD (pin 1), RXD (pin 4) returns to GPIO22, and VSS (pin 2) and STBY (pin 8) go to ground. CANH and CANL run as a twisted pair between the two chips, with a 120 ohm resistor across them at each end. A common ground links both sides and each ESP32 is powered over USB.">
+        <!-- side 1 -->
+        <rect class="box" x="20" y="60" width="130" height="240" rx="4"/>
+        <text class="t-title mid" x="85" y="48">ESP32 #1 · scanner</text>
+        <text class="end" x="142" y="104">5V / VIN</text>
+        <text class="end" x="142" y="134">3V3</text>
+        <text class="end" x="142" y="174">GPIO21</text>
+        <text class="end" x="142" y="214">GPIO22</text>
+        <text class="end" x="142" y="254">GND</text>
+        <rect class="box" x="240" y="60" width="130" height="240" rx="4"/>
+        <text class="t-title mid" x="305" y="48">MCP2562 #1</text>
+        <text x="248" y="104">VDD</text><text class="t-mute small end" x="236" y="95">3</text>
+        <text x="248" y="134">VIO</text><text class="t-mute small end" x="236" y="125">5</text>
+        <text x="248" y="174">TXD</text><text class="t-mute small end" x="236" y="165">1</text>
+        <text x="248" y="214">RXD</text><text class="t-mute small end" x="236" y="205">4</text>
+        <text x="248" y="254">VSS</text><text class="t-mute small end" x="236" y="245">2</text>
+        <text x="248" y="284">STBY</text><text class="t-mute small end" x="236" y="275">8</text>
+        <text class="end" x="362" y="174">CANH</text><text class="t-mute small" x="374" y="165">7</text>
+        <text class="end" x="362" y="214">CANL</text><text class="t-mute small" x="374" y="205">6</text>
+        <text class="t-mute mid" x="305" y="232">DIP-8</text>
+        <path class="w w5" d="M150,100H240"/><path class="w w33" d="M150,130H240"/>
+        <path class="w ws" d="M150,170H240M150,210H240"/>
+        <polygon class="fs" points="190,165 200,170 190,175"/><polygon class="fs" points="200,205 190,210 200,215"/>
+        <text class="t-mute mid small" x="195" y="161">TX</text><text class="t-mute mid small" x="195" y="228">RX</text>
+        <path class="w wg" d="M150,250H240"/><path class="w wg" d="M240,280H195V250"/>
+        
+        <!-- CAN pair with termination at each end -->
+        <path class="w wh" d="M370,170H630"/>
+        <path class="w wl" d="M370,210H630"/>
+        <circle class="fh" cx="410" cy="170" r="3"/><circle class="fl" cx="410" cy="210" r="3"/><path class="w ws" d="M410,170V178M410,202V210"/><rect class="box" x="404" y="178" width="12" height="24" rx="2"/><text class="t-mute" x="422" y="194">120 Ω</text>
+        <circle class="fh" cx="590" cy="170" r="3"/><circle class="fl" cx="590" cy="210" r="3"/><path class="w ws" d="M590,170V178M590,202V210"/><rect class="box" x="584" y="178" width="12" height="24" rx="2"/><text class="t-mute end" x="578" y="194">120 Ω</text>
+        <text class="fh mid" x="500" y="161">CAN-H</text>
+        <text class="fl mid" x="500" y="228">CAN-L</text>
+        <text class="t-mute mid" x="500" y="248">twisted pair, 0.3–1 m</text>
+        <!-- side 2 -->
+        <rect class="box" x="630" y="60" width="130" height="240" rx="4"/>
+        <text class="t-title mid" x="695" y="48">MCP2562 #2</text>
+        <text class="end" x="752" y="104">VDD</text><text class="t-mute small" x="764" y="95">3</text>
+        <text class="end" x="752" y="134">VIO</text><text class="t-mute small" x="764" y="125">5</text>
+        <text class="end" x="752" y="174">TXD</text><text class="t-mute small" x="764" y="165">1</text>
+        <text class="end" x="752" y="214">RXD</text><text class="t-mute small" x="764" y="205">4</text>
+        <text class="end" x="752" y="254">VSS</text><text class="t-mute small" x="764" y="245">2</text>
+        <text class="end" x="752" y="284">STBY</text><text class="t-mute small" x="764" y="275">8</text>
+        <text x="638" y="174">CANH</text><text class="t-mute small end" x="626" y="165">7</text>
+        <text x="638" y="214">CANL</text><text class="t-mute small end" x="626" y="205">6</text>
+        <text class="t-mute mid" x="695" y="232">DIP-8</text>
+        <rect class="box" x="850" y="60" width="130" height="240" rx="4"/>
+        <text class="t-title mid" x="915" y="48">ESP32 #2 · fake ECU</text>
+        <text x="858" y="104">5V / VIN</text>
+        <text x="858" y="134">3V3</text>
+        <text x="858" y="174">GPIO21</text>
+        <text x="858" y="214">GPIO22</text>
+        <text x="858" y="254">GND</text>
+        <path class="w w5" d="M760,100H850"/><path class="w w33" d="M760,130H850"/>
+        <path class="w ws" d="M760,170H850M760,210H850"/>
+        <polygon class="fs" points="810,165 800,170 810,175"/><polygon class="fs" points="800,205 810,210 800,215"/>
+        <text class="t-mute mid small" x="805" y="161">TX</text><text class="t-mute mid small" x="805" y="228">RX</text>
+        <path class="w wg" d="M760,250H850"/><path class="w wg" d="M760,280H805V250"/>
+        
+        <!-- decoupling note -->
+        <text class="t-mute mid small" x="305" y="318">100 nF VDD→GND, VIO→GND</text>
+        <text class="t-mute mid small" x="695" y="318">100 nF VDD→GND, VIO→GND</text>
+        <!-- common ground -->
+        <path class="w wg" d="M195,250V340H805V250"/>
+        <circle class="fg" cx="195" cy="250" r="3.5"/>
+        <circle class="fg" cx="805" cy="250" r="3.5"/>
+        <text class="t-mute mid" x="500" y="334">common ground</text>
+        <!-- USB -->
+        <path class="w wu" d="M85,300V334"/>
+        <text class="t-mute mid" x="85" y="352">USB to PC</text>
+        <path class="w wu" d="M915,300V334"/>
+        <text class="t-mute mid" x="915" y="352">USB to PC</text>
+      </svg>
+    </div>
+    <figcaption>Two ESP32s talk over a short CAN bus on the desk, each through an MCP2562. ESP32 #1 runs the scanner firmware and ESP32 #2 pretends to be a Toyota. STBY is tied to ground so each chip is always active, which keeps the current firmware's pins (TX GPIO21, RX GPIO22) unchanged. The MCP2562 has no termination of its own, so add a 120 Ω resistor across CANH and CANL at each end.</figcaption>
+  </figure>
+  <ul class="notes">
+    <li>VDD (pin 3) takes 5 V from the DevKit's 5V/VIN pin; VIO (pin 5) takes 3.3 V so RXD never sends 5 V into the ESP32. Don't swap them.</li>
+    <li>Measure VDD at pin 3 with the board powered: it must be 4.5–5.5 V. Through an unpowered USB hub the 5V pin can sag; if it's below 4.5 V, use a powered hub or the PC's own port.</li>
+    <li>Fit a 100 nF ceramic capacitor from VDD to GND and another from VIO to GND, close to the chip.</li>
+    <li>Check the bus with a multimeter, power off: CANH to CANL should read about 60 Ω (two 120 Ω resistors in parallel).</li>
+    <li>ESP32 #2 runs the fake-ECU firmware in <code>src/fake_ecu/</code>. Flash it with <code>pio run -e fake_ecu -t upload</code>; its serial console (115200 baud) adds or clears trouble codes and changes live data.</li>
+    <li>An SN65HVD230 module works here too (3V3, GND, CTX→GPIO21, CRX→GPIO22, 120 Ω on board), but the "VP230"-marked modules tried so far didn't drive the bus, so the MCP2562 is the default.</li>
+  </ul>
+</section>
+
+<!-- ============ SHEET 3 ============ -->
+<section class="sheet" id="s3">
+  <header class="sheet-head">
+    <span class="sheet-no">Sheet 3 / 6</span>
+    <h2>First car test</h2>
+    <span class="chip fw">Stage 2 · matches current firmware</span>
+  </header>
+  <figure>
+    <div class="scroll">
+      <svg class="dwg" viewBox="0 0 1000 340" role="img" aria-label="First car test: ESP32 GPIO21 and GPIO22 connect to the SN65HVD230 module, whose CAN-H and CAN-L go to OBD pins 6 and 14. Ground goes to OBD pins 4 and 5. OBD pin 16 is left unconnected; the ESP32 is powered from the laptop over USB.">
+        <!-- ESP32 -->
+        <rect class="box" x="20" y="60" width="150" height="200" rx="4"/>
+        <text class="t-title mid" x="95" y="48">U3 ESP32 DevKit</text>
+        <text class="end" x="162" y="104">3V3</text>
+        <text class="end" x="162" y="154">GPIO21</text>
+        <text class="end" x="162" y="184">GPIO22</text>
+        <text class="end" x="162" y="234">GND</text>
+        <!-- module -->
+        <rect class="box" x="300" y="60" width="150" height="200" rx="4"/>
+        <text class="t-title mid" x="375" y="48">U2 SN65HVD230</text>
+        <text x="308" y="104">3V3</text>
+        <text x="308" y="154">CTX</text>
+        <text x="308" y="184">CRX</text>
+        <text x="308" y="234">GND</text>
+        <text class="end" x="442" y="154">CANH</text>
+        <text class="end" x="442" y="184">CANL</text>
+        <text class="f12 mid t-ref" x="375" y="252">remove 120 Ω</text>
+        <!-- ESP32 to module -->
+        <path class="w w33" d="M170,100H300"/>
+        <path class="w ws" d="M170,150H300M170,180H300"/>
+        <polygon class="fs" points="230,145 240,150 230,155"/>
+        <polygon class="fs" points="240,175 230,180 240,185"/>
+        <text class="t-mute mid small" x="235" y="141">TX</text>
+        <text class="t-mute mid small" x="235" y="198">RX</text>
+        <path class="w wg" d="M170,230H300"/>
+        <!-- CAN to J1 -->
+        <path class="w wh" d="M450,150H760"/>
+        <path class="w wl" d="M450,180H760"/>
+        <text class="fh mid" x="605" y="141">CAN-H</text>
+        <text class="fl mid" x="605" y="198">CAN-L</text>
+        <!-- J1 -->
+        <rect class="box" x="760" y="80" width="150" height="200" rx="4"/>
+        <text class="t-title mid" x="835" y="68">J1 OBD2 pigtail</text>
+        <text x="772" y="114">16 +12V</text>
+        <text x="772" y="154">6 CAN-H</text>
+        <text x="772" y="184">14 CAN-L</text>
+        <text x="772" y="234">4 CGND</text>
+        <text x="772" y="264">5 SGND</text>
+        <text class="t-mute mid" x="835" y="302">plugs into the car</text>
+        <!-- pin 16 not connected -->
+        <path class="w w12" d="M760,110H742"/>
+        <path class="sym" d="M730,104l12,12M742,104l-12,12"/>
+        <text class="t-mute end" x="722" y="114">not connected</text>
+        <!-- ground to car -->
+        <path class="w wg" d="M235,230V300H720V230H760M720,260H760"/>
+        <circle class="fg" cx="235" cy="230" r="3.5"/>
+        <circle class="fg" cx="720" cy="260" r="3.5"/>
+        <text class="t-mute mid" x="480" y="292">ground to pins 4 and 5</text>
+        <!-- USB -->
+        <path class="w wu" d="M95,260V296"/>
+        <text class="t-mute mid" x="95" y="314">laptop USB</text>
+      </svg>
+    </div>
+    <figcaption>This matches the current firmware: CAN TX on GPIO21, RX on GPIO22. The laptop powers the ESP32 over USB, so OBD pin 16 stays unconnected and the car never powers the board.</figcaption>
+  </figure>
+  <ul class="notes">
+    <li><span class="caution">Caution</span>Remove the 120 Ω resistor from the module first. The car's bus is already terminated. Measure CANH to CANL on the unpowered module: about 120 Ω means it's still fitted.</li>
+    <li>Run the laptop on battery, not on a charger plugged into an inverter.</li>
+    <li>Ignition on, engine off. In <code>pio device monitor</code>, run <code>status</code> (expect <code>running, tx_err=0</code>), then <code>scan</code> and <code>dtc</code>.</li>
+  </ul>
+</section>
+
+<!-- ============ SHEET 4 ============ -->
+<section class="sheet" id="s4">
+  <header class="sheet-head">
+    <span class="sheet-no">Sheet 4 / 6</span>
+    <h2>Power, protection and battery sense</h2>
+    <span class="chip">Stage 3 · final build</span>
+  </header>
+  <figure>
+    <div class="scroll">
+      <svg class="dwg" viewBox="0 0 1000 430" role="img" aria-label="Power schematic: OBD pin 16 goes through resettable fuse F1 and Schottky diode D1. TVS diode D2 and capacitor C1 sit across the protected 12 volt line, which feeds the 5 volt buck regulator U1 that powers the ESP32. A 470 kilo-ohm and 68 kilo-ohm divider taps the line after the fuse, filtered by C2, and feeds GPIO35.">
+        <!-- J1 -->
+        <rect class="box" x="20" y="60" width="90" height="150" rx="4"/>
+        <text class="t-title mid" x="65" y="48">J1 OBD2</text>
+        <text class="end" x="102" y="94">+12V 16</text>
+        <text class="end" x="102" y="164">CGND 4</text>
+        <text class="end" x="102" y="194">SGND 5</text>
+        <path class="w wg" d="M110,160H140V220M110,190H140"/>
+        <circle class="fg" cx="140" cy="190" r="3.5"/>
+        <path class="sym" d="M130,220h20M134,225h12M138,230h4"/>
+        <!-- F1 -->
+        <path class="w w12" d="M110,90H150"/>
+        <rect class="box" x="150" y="82" width="50" height="16" rx="2"/>
+        <path class="sym" d="M154,104L196,76H204"/>
+        <text class="t-ref mid" x="175" y="70">F1</text>
+        <text class="t-mute mid" x="175" y="122">MF-R050</text>
+        <text class="t-mute mid" x="175" y="136">0.5 A</text>
+        <path class="w w12" d="M200,90H300"/>
+        <circle class="f12" cx="260" cy="90" r="3.5"/>
+        <!-- D1 -->
+        <polygon class="solid" points="300,78 300,102 322,90"/>
+        <path class="sym" d="M328,82V78H322V102H316V98"/>
+        <text class="t-ref mid" x="311" y="66">D1</text>
+        <text class="t-mute mid" x="311" y="122">1N5819</text>
+        <path class="w w12" d="M322,90H640"/>
+        <!-- D2 TVS -->
+        <circle class="f12" cx="420" cy="90" r="3.5"/>
+        <path class="w w12" d="M420,90V148"/>
+        <path class="sym" d="M404,152L408,148H432L436,144"/>
+        <polygon class="solid" points="408,172 432,172 420,148"/>
+        <path class="w wg" d="M420,172V220"/>
+        <path class="sym" d="M410,220h20M414,225h12M418,230h4"/>
+        <text class="t-ref end" x="400" y="160">D2</text>
+        <text class="t-mute end" x="400" y="176">P6KE22A</text>
+        <!-- C1 -->
+        <circle class="f12" cx="500" cy="90" r="3.5"/>
+        <path class="w w12" d="M500,90V150"/>
+        <path class="sym" d="M486,150H514"/>
+        <path class="sym" d="M486,164Q500,156 514,164"/>
+        <text class="t-mute" x="477" y="147">+</text>
+        <path class="w wg" d="M500,160V220"/>
+        <path class="sym" d="M490,220h20M494,225h12M498,230h4"/>
+        <text class="t-ref" x="522" y="160">C1</text>
+        <text class="t-mute" x="522" y="176">100 µF</text>
+        <text class="t-mute" x="522" y="190">35 V</text>
+        <!-- U1 -->
+        <rect class="box" x="640" y="60" width="130" height="110" rx="4"/>
+        <text x="648" y="94">VIN</text>
+        <text class="end" x="762" y="94">VOUT</text>
+        <text class="t-ref mid" x="705" y="116">U1</text>
+        <text class="mid" x="705" y="132">5 V buck</text>
+        <text class="t-mute mid" x="705" y="146">D36V6F5</text>
+        <text class="mid" x="705" y="163">GND</text>
+        <path class="w wg" d="M705,170V220"/>
+        <path class="sym" d="M695,220h20M699,225h12M703,230h4"/>
+        <!-- +5V to ESP32 -->
+        <path class="w w5" d="M770,90H880"/>
+        <text class="f5 mid" x="825" y="82">+5V</text>
+        <!-- U3 -->
+        <rect class="box" x="880" y="60" width="100" height="280" rx="4"/>
+        <text class="t-title mid" x="930" y="48">U3 ESP32</text>
+        <text x="888" y="94">5V</text>
+        <text x="888" y="204">GND</text>
+        <text x="888" y="319">GPIO35</text>
+        <path class="w wg" d="M880,200H850V220"/>
+        <path class="sym" d="M840,220h20M844,225h12M848,230h4"/>
+        <!-- divider -->
+        <path class="w w12" d="M260,90V240"/>
+        <rect class="box" x="252" y="240" width="16" height="50" rx="2"/>
+        <text class="t-ref" x="276" y="262">R1</text>
+        <text class="t-mute" x="276" y="278">470 kΩ 1%</text>
+        <path class="w ws" d="M260,290V335"/>
+        <circle class="fs" cx="260" cy="315" r="3.5"/>
+        <rect class="box" x="252" y="335" width="16" height="50" rx="2"/>
+        <text class="t-ref" x="276" y="357">R2</text>
+        <text class="t-mute" x="276" y="373">68 kΩ 1%</text>
+        <path class="w wg" d="M260,385V400"/>
+        <path class="sym" d="M250,400h20M254,405h12M258,410h4"/>
+        <!-- C2 sense filter -->
+        <path class="w ws" d="M260,315H880"/>
+        <circle class="fs" cx="380" cy="315" r="3.5"/>
+        <path class="w ws" d="M380,315V355"/>
+        <path class="sym" d="M366,355H394M366,363H394"/>
+        <path class="w wg" d="M380,363V400"/>
+        <path class="sym" d="M370,400h20M374,405h12M378,410h4"/>
+        <text class="t-ref" x="400" y="368">C2</text>
+        <text class="t-mute" x="400" y="384">100 nF</text>
+        <text class="fs mid" x="620" y="307">BATT_SENSE</text>
+        <text class="t-mute mid" x="620" y="333">÷7.9 · 14.4 V reads as 1.82 V</text>
+      </svg>
+    </div>
+    <figcaption>Pin 16 is live even with the ignition off. F1 trips on a short, D1 blocks reversed wiring, D2 clamps spikes at about 30 V, and U1 makes 5 V for the ESP32. R1 and R2 scale the battery down into the ADC's range and draw about 23 µA.</figcaption>
+  </figure>
+  <ul class="notes">
+    <li>The D36V6F5 is fixed at 5 V. If you use an MP1584 instead, set it to 5.0 V with its trimmer <em>before</em> connecting U3.</li>
+    <li>R1 taps the line before D1, so the reading isn't lowered by the diode's 0.3–0.4 V drop.</li>
+    <li>Battery sense uses GPIO35 because it's on ADC1. ADC2 pins stop working while Wi-Fi is on.</li>
+    <li><span class="caution">Caution</span>Don't plug in USB while the board is powered from the car, unless you've confirmed your DevKit has a diode on its USB 5 V line.</li>
+  </ul>
+</section>
+
+<!-- ============ SHEET 5 ============ -->
+<section class="sheet" id="s5">
+  <header class="sheet-head">
+    <span class="sheet-no">Sheet 5 / 6</span>
+    <h2>CAN transceiver, low-power</h2>
+    <span class="chip todo">Stage 3 · needs firmware update</span>
+  </header>
+  <figure>
+    <div class="scroll">
+      <svg class="dwg" viewBox="0 0 1000 400" role="img" aria-label="Low-power CAN schematic: ESP32 GPIO21 drives MCP2562 TXD, MCP2562 RXD goes to GPIO34, and GPIO22 drives STBY with a 10 kilo-ohm pull-up to 3.3 volts. VDD takes 5 volts and VIO takes 3.3 volts, each decoupled with 100 nanofarads. CANH and CANL go to OBD pins 6 and 14.">
+        <!-- U3 -->
+        <rect class="box" x="60" y="60" width="150" height="250" rx="4"/>
+        <text class="t-title mid" x="135" y="48">U3 ESP32 DevKit</text>
+        <text class="end" x="202" y="104">GPIO22</text>
+        <text class="end" x="202" y="164">GPIO21</text>
+        <text class="end" x="202" y="284">GPIO34</text>
+        <text class="t-mute mid" x="120" y="214">power pins</text>
+        <text class="t-mute mid" x="120" y="230">on sheet 4</text>
+        <!-- STBY -->
+        <path class="w ws" d="M210,100H640V160H580"/>
+        <polygon class="fs" points="320,95 330,100 320,105"/>
+        <text class="fs mid" x="325" y="91">CAN_STBY</text>
+        <polygon class="rev" points="250,111 259,126 241,126"/>
+        <text class="rev-t" x="250" y="124">3</text>
+        <text class="t-mute" x="266" y="124">new: low = active</text>
+        <!-- R3 pull-up -->
+        <circle class="fs" cx="520" cy="100" r="3.5"/>
+        <path class="w ws" d="M520,100V88"/>
+        <rect class="box" x="512" y="48" width="16" height="40" rx="2"/>
+        <path class="w w33" d="M520,48V38"/>
+        <circle class="f33" cx="520" cy="36" r="3"/>
+        <text class="f33 mid" x="520" y="26">3V3</text>
+        <text class="t-ref" x="536" y="64">R3</text>
+        <text class="t-mute" x="536" y="80">10 kΩ</text>
+        <!-- TX -->
+        <path class="w ws" d="M210,160H440"/>
+        <polygon class="fs" points="320,155 330,160 320,165"/>
+        <text class="fs mid" x="325" y="151">CAN_TX</text>
+        <!-- RX -->
+        <path class="w ws" d="M440,280H210"/>
+        <polygon class="fs" points="330,275 320,280 330,285"/>
+        <text class="fs mid" x="325" y="271">CAN_RX</text>
+        <polygon class="rev" points="250,289 259,304 241,304"/>
+        <text class="rev-t" x="250" y="302">3</text>
+        <text class="t-mute" x="266" y="302">moved from GPIO22</text>
+        <!-- U2 MCP2562 -->
+        <rect class="box" x="440" y="130" width="140" height="170" rx="3"/>
+        <path class="sym" d="M502,130a8,8 0 0 0 16,0"/>
+        <text x="448" y="164">TXD</text>
+        <text x="448" y="204">VSS</text>
+        <text x="448" y="244">VDD</text>
+        <text x="448" y="284">RXD</text>
+        <text class="end" x="572" y="164">STBY</text>
+        <text class="end" x="572" y="204">CANH</text>
+        <text class="end" x="572" y="244">CANL</text>
+        <text class="end" x="572" y="284">VIO</text>
+        <text class="t-ref mid" x="510" y="206">U2</text>
+        <text class="mid" x="510" y="222">MCP2562</text>
+        <text class="t-mute mid" x="510" y="238">DIP-8</text>
+        <text class="t-mute mid small" x="425" y="154">1</text>
+        <text class="t-mute mid small" x="425" y="194">2</text>
+        <text class="t-mute mid small" x="425" y="234">3</text>
+        <text class="t-mute mid small" x="425" y="274">4</text>
+        <text class="t-mute mid small" x="595" y="154">8</text>
+        <text class="t-mute mid small" x="595" y="194">7</text>
+        <text class="t-mute mid small" x="595" y="234">6</text>
+        <text class="t-mute mid small" x="595" y="274">5</text>
+        <!-- VSS -->
+        <path class="w wg" d="M440,200H380V214"/>
+        <path class="sym" d="M370,214h20M374,219h12M378,224h4"/>
+        <!-- VDD -->
+        <path class="w w5" d="M440,240H372"/>
+        <circle class="f5" cx="372" cy="240" r="3"/>
+        <text class="f5 end" x="364" y="244">+5V</text>
+        <!-- VIO -->
+        <path class="w w33" d="M580,280H660"/>
+        <circle class="f33" cx="660" cy="280" r="3"/>
+        <text class="f33" x="668" y="284">3V3</text>
+        <!-- CAN to J1 -->
+        <path class="w wh" d="M580,200H820"/>
+        <path class="w wl" d="M580,240H820"/>
+        <text class="fh mid" x="715" y="192">CAN-H</text>
+        <text class="fl mid" x="715" y="232">CAN-L</text>
+        <rect class="box" x="820" y="170" width="120" height="100" rx="4"/>
+        <text class="t-title mid" x="880" y="158">J1 OBD2</text>
+        <text x="832" y="204">6 CAN-H</text>
+        <text x="832" y="244">14 CAN-L</text>
+        <!-- C3 VDD decoupling -->
+        <text class="f5 mid" x="470" y="326">+5V</text>
+        <circle class="f5" cx="470" cy="334" r="3"/>
+        <path class="w w5" d="M470,334V350"/>
+        <path class="sym" d="M456,350H484M456,358H484"/>
+        <path class="w wg" d="M470,358V372"/>
+        <path class="sym" d="M460,372h20M464,377h12M468,382h4"/>
+        <text class="t-ref" x="492" y="354">C3</text>
+        <text class="t-mute" x="492" y="370">100 nF at pin 3</text>
+        <!-- C4 VIO decoupling -->
+        <text class="f33 mid" x="640" y="326">3V3</text>
+        <circle class="f33" cx="640" cy="334" r="3"/>
+        <path class="w w33" d="M640,334V350"/>
+        <path class="sym" d="M626,350H654M626,358H654"/>
+        <path class="w wg" d="M640,358V372"/>
+        <path class="sym" d="M630,372h20M634,377h12M638,382h4"/>
+        <text class="t-ref" x="662" y="354">C4</text>
+        <text class="t-mute" x="662" y="370">100 nF at pin 5</text>
+      </svg>
+    </div>
+    <figcaption>The MCP2562 replaces the SN65HVD230 module in the final build. Pulling STBY high drops it to a few µA while its receiver still watches the bus, so CAN traffic can wake the ESP32. Pin numbers are the DIP-8 layout, with the notch at pin 1 and pin 8.</figcaption>
+  </figure>
+  <ul class="notes">
+    <li><span class="todo-label">Firmware</span>The current code still expects RX on GPIO22 and never drives STBY. With this wiring, R3 would hold the transceiver in standby and it couldn't transmit. The firmware must be updated before this build will work.</li>
+    <li>RX moves to GPIO34 because only RTC pins can wake the ESP32 from deep sleep, and GPIO22 isn't one.</li>
+    <li>R3 holds STBY high while the ESP32 sleeps and its pins float. The firmware drives GPIO22 low while awake.</li>
+    <li>VDD needs 5 V for the CAN driver. VIO sets the logic level to 3.3 V to match the ESP32.</li>
+    <li>The MCP2562 has no termination resistor, which is right for the car. For bench use, add 120 Ω across CANH and CANL.</li>
+  </ul>
+</section>
+
+<!-- ============ SHEET 6 ============ -->
+<section class="sheet" id="s6">
+  <header class="sheet-head">
+    <span class="sheet-no">Sheet 6 / 6</span>
+    <h2>Pin map, parts and checks</h2>
+    <span class="chip">All stages</span>
+  </header>
+
+  <div class="block">
+    <h3>ESP32 pin map</h3>
+    <div class="tbl">
+      <table>
+        <thead><tr><th>Signal</th><th>Stages 1–2</th><th>Stage 3</th><th>Why this pin</th></tr></thead>
+        <tbody>
+          <tr><td>CAN TX → transceiver</td><td class="mono">GPIO21</td><td class="mono">GPIO21</td><td>Stays quiet during boot, so no garbage reaches the car's bus</td></tr>
+          <tr><td>CAN RX ← transceiver</td><td class="mono">GPIO22</td><td class="mono"><mark>GPIO34</mark></td><td>RTC pin, so bus activity can wake the chip from deep sleep</td></tr>
+          <tr><td>Transceiver standby</td><td class="muted">not used</td><td class="mono"><mark>GPIO22</mark></td><td>Low = active. R3 pulls it high (standby) while asleep</td></tr>
+          <tr><td>Battery sense</td><td class="muted">not used</td><td class="mono"><mark>GPIO35</mark></td><td>ADC1 channel 7. ADC2 doesn't work while Wi-Fi is on</td></tr>
+          <tr><td>5 V in</td><td>USB</td><td class="mono">5V ← U1</td><td>Some boards label this pin VIN</td></tr>
+          <tr><td>3.3 V out</td><td class="mono">3V3 → module</td><td class="mono">3V3 → VIO, R3</td><td>From the DevKit's own regulator</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="muted" style="margin:0;max-width:78ch">Header positions differ between DevKit clones (30-pin and 38-pin layouts). Wire by the GPIO numbers printed on your board, not by where a pin sits.</p>
+  </div>
+
+  <div class="cols">
+    <div class="block">
+      <h3>Parts by reference</h3>
+      <div class="tbl">
+        <table>
+          <thead><tr><th>Ref</th><th>Part</th><th>Job</th></tr></thead>
+          <tbody>
+            <tr><td class="mono">J1</td><td>OBD2 male plug or pigtail</td><td>Car connection</td></tr>
+            <tr><td class="mono">F1</td><td>Bourns MF-R050</td><td>Resettable 0.5 A fuse</td></tr>
+            <tr><td class="mono">D1</td><td>1N5819</td><td>Reverse-polarity block</td></tr>
+            <tr><td class="mono">D2</td><td>P6KE22A (or SMBJ18A)</td><td>Spike clamp</td></tr>
+            <tr><td class="mono">C1</td><td>100 µF 35 V electrolytic</td><td>Input smoothing</td></tr>
+            <tr><td class="mono">U1</td><td>Pololu D36V6F5</td><td>12 V → 5 V</td></tr>
+            <tr><td class="mono">R1, R2</td><td>470 kΩ, 68 kΩ, 1%</td><td>Battery divider</td></tr>
+            <tr><td class="mono">C2</td><td>100 nF ceramic</td><td>ADC filter</td></tr>
+            <tr><td class="mono">U2</td><td>SN65HVD230 module → MCP2562-E/P</td><td>CAN transceiver</td></tr>
+            <tr><td class="mono">R3</td><td>10 kΩ</td><td>STBY pull-up</td></tr>
+            <tr><td class="mono">C3, C4</td><td>100 nF ceramic</td><td>U2 decoupling</td></tr>
+            <tr><td class="mono">U3</td><td>ESP32-WROOM-32 DevKit</td><td>Scanner</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="block">
+      <h3>Before the first power-up in the car</h3>
+      <ol class="steps">
+        <li>Remove the 120 Ω resistor from any module going on the car. Measure CANH to CANL with the module unpowered; about 120 Ω means it's still there.</li>
+        <li>Check the pigtail: each wire should beep through to the right pin number on Sheet 1.</li>
+        <li>If you use an adjustable buck, set it to 5.0 V with no load before connecting the ESP32.</li>
+        <li>Check for shorts: pin 16 to pin 4 must not read close to 0 Ω.</li>
+        <li>Plug in with the ignition on and the engine off. Run <code>status</code>: you should see <code>running</code> and <code>tx_err=0</code>.</li>
+      </ol>
+      <ul class="notes">
+        <li><span class="caution">Caution</span>Never send write, reset or flash requests (<code>2E</code>, <code>11</code>, <code>31</code>, <code>34</code>–<code>37</code>) from the raw box while driving.</li>
+        <li>If <code>status</code> shows <code>BUS-OFF</code> or a climbing <code>tx_err</code>, CAN-H and CAN-L are probably swapped or ground is missing.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<footer>
+  Drawn for the scanner firmware in this project (<code>include/config.h</code>: <code>CAN_TX_PIN 21</code>, <code>CAN_RX_PIN 22</code>). Sheets 4 and 5 show the planned final build; its pin changes are marked and need a firmware update before use.
+</footer>
+
+</div>
